@@ -4,6 +4,7 @@ class StorageKeys {
    static const accessToken= "accessToken";
     static const deviceId= "deviceId";
     static const language = "language";
+    static const notificationFrequency = "notificationFrequency";
    
 
 

@@ -1,12 +1,19 @@
 String getInitials(String fullName) {
-  List<String> nameParts = fullName.split(" ");
-  String initials = "";
+  final cleaned = fullName.trim();
+  if (cleaned.isEmpty) return "U";
 
-  for (String part in nameParts) {
-    if (part.isNotEmpty) {
-      initials += part[0];
-    }
+  final parts = cleaned
+      .split(RegExp(r'[\s\-_]+'))
+      .where((p) => p.trim().isNotEmpty)
+      .toList();
+
+  if (parts.isEmpty) return "U";
+  if (parts.length >= 2) {
+    return "${parts.first[0]}${parts.last[0]}".toUpperCase();
   }
 
-  return initials.length > 2 ? initials.substring(0, 1) : initials;
+  final single = parts.first;
+  return single.length >= 2
+      ? single.substring(0, 2).toUpperCase()
+      : single[0].toUpperCase();
 }

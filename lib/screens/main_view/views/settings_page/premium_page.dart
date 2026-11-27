@@ -13,6 +13,7 @@ import 'package:giftpose/utils/router/app_routes.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:giftpose/utils/localization_provider.dart';
+import 'package:giftpose/utils/widgets/giftpose_toast.dart';
 import 'package:giftpose/screens/main_view/widgets/change_plan_modal.dart';
 
 
@@ -210,6 +211,139 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
       }
     } catch (_) {}
     return rawDate;
+  }
+
+  Widget _buildSubscriptionStatusBadge(BuildContext context, String rawStatus) {
+    final status = rawStatus.toLowerCase().trim();
+    Color bg;
+    Color fg;
+    Color border;
+    IconData icon;
+    String label;
+
+    switch (status) {
+      case "active":
+        bg = Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1B382B)
+            : const Color(0xffE6F4EA);
+        fg = const Color(0xff39D11F);
+        border = const Color(0xff39D11F).withValues(alpha: 0.3);
+        icon = Icons.check_circle_outline;
+        label = "Active";
+        break;
+      case "trialing":
+        bg = Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1A2B4C)
+            : const Color(0xFFE8F0FE);
+        fg = const Color(0xFF1A73E8);
+        border = const Color(0xFF1A73E8).withValues(alpha: 0.3);
+        icon = Icons.star_outline;
+        label = "Trial";
+        break;
+      case "canceled":
+      case "cancelled":
+        bg = Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF381E1E)
+            : const Color(0xFFFFF1F1);
+        fg = Colors.redAccent;
+        border = Colors.redAccent.withValues(alpha: 0.3);
+        icon = Icons.cancel_outlined;
+        label = "Cancelled";
+        break;
+      case "past_due":
+        bg = Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF3B2815)
+            : const Color(0xFFFEF7E0);
+        fg = const Color(0xFFF2994A);
+        border = const Color(0xFFF2994A).withValues(alpha: 0.3);
+        icon = Icons.warning_amber_rounded;
+        label = "Past Due";
+        break;
+      case "incomplete":
+        bg = Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF3B2815)
+            : const Color(0xFFFEF7E0);
+        fg = const Color(0xFFF2994A);
+        border = const Color(0xFFF2994A).withValues(alpha: 0.3);
+        icon = Icons.hourglass_top_rounded;
+        label = "Incomplete";
+        break;
+      default:
+        bg = Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey.shade800
+            : Colors.grey.shade100;
+        fg = Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey.shade300
+            : Colors.grey.shade700;
+        border = Colors.grey.shade300;
+        icon = Icons.info_outline;
+        label = status.isNotEmpty
+            ? "${status[0].toUpperCase()}${status.substring(1)}"
+            : "Inactive";
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label.tr(context),
+            style: GiftPoseTextStyle.small(
+              color: fg,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _getStatusColor(String rawStatus) {
+    final status = rawStatus.toLowerCase().trim();
+    switch (status) {
+      case "active":
+        return const Color(0xff39D11F);
+      case "trialing":
+        return const Color(0xFF1A73E8);
+      case "canceled":
+      case "cancelled":
+        return Colors.redAccent;
+      case "past_due":
+      case "incomplete":
+        return const Color(0xFFF2994A);
+      default:
+        return Colors.grey.shade600;
+    }
+  }
+
+  String _formatStatusText(String rawStatus) {
+    final status = rawStatus.toLowerCase().trim();
+    switch (status) {
+      case "active":
+        return "Active";
+      case "trialing":
+        return "Trial";
+      case "canceled":
+      case "cancelled":
+        return "Cancelled";
+      case "past_due":
+        return "Past Due";
+      case "incomplete":
+        return "Incomplete";
+      default:
+        return status.isNotEmpty
+            ? "${status[0].toUpperCase()}${status.substring(1)}"
+            : "Inactive";
+    }
   }
 
   void _handleViewHistory(BuildContext context, DashboardViewmodel viewModel) {
@@ -625,8 +759,17 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                   ? Colors.grey.shade600
                   : Colors.grey.shade500),
           onTap: () {
+            if (viewModel.createPaymentIntentResponse.status == Status.LOADING) {
+              return;
+            }
             if (_isAgreedToTerms) {
               _handleSubscribe(viewModel);
+            } else {
+              HapticFeedback.lightImpact();
+              CustomToast.show(
+                context: context,
+                message: "Please agree to the Terms of Use to proceed.",
+              );
             }
           },
         ),
@@ -745,6 +888,8 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                         ),
                       ),
                       const SizedBox(height: 8),
+                      _buildSubscriptionStatusBadge(context, "canceled"),
+                      const SizedBox(height: 8),
                       Builder(
                         builder: (context) {
                           final rawNextDate = viewModel.currentSubscriptionResponse?.data?.currentPeriodEnd ??
@@ -816,45 +961,54 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFF3D2C1D)
-                                  : const Color(0xFFFFF1F1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.diamond_outlined,
-                                color: Color(0xFFC77C2A),
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Row(
                             children: [
-                              Text(
-                                "Premium Plan".tr(context),
-                                style: GiftPoseTextStyle.medium(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFF3D2C1D)
+                                      : const Color(0xFFFFF1F1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.diamond_outlined,
+                                    color: Color(0xFFC77C2A),
+                                    size: 24,
+                                  ),
                                 ),
                               ),
-                              Text(
-                                planBillingText.tr(context),
-                                style: GiftPoseTextStyle.small(
-                                  color: Theme.of(context).brightness == Brightness.dark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600,
-                                ),
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Premium Plan".tr(context),
+                                    style: GiftPoseTextStyle.medium(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                                    ),
+                                  ),
+                                  Text(
+                                    planBillingText.tr(context),
+                                    style: GiftPoseTextStyle.small(
+                                      color: Theme.of(context).brightness == Brightness.dark
+                                          ? Colors.grey.shade400
+                                          : Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
+                          ),
+                          _buildSubscriptionStatusBadge(
+                            context,
+                            viewModel.currentSubscriptionStatus,
                           ),
                         ],
                       ),
@@ -892,7 +1046,28 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                             ],
                           ),
                           Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Text(
+                                "Status".tr(context),
+                                style: GiftPoseTextStyle.small(
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? Colors.grey.shade400
+                                      : Colors.grey.shade600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _formatStatusText(viewModel.currentSubscriptionStatus).tr(context),
+                                style: GiftPoseTextStyle.medium(
+                                  fontWeight: FontWeight.w600,
+                                  color: _getStatusColor(viewModel.currentSubscriptionStatus),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
                                 "Next Billing".tr(context),
@@ -905,7 +1080,8 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                               const SizedBox(height: 4),
                               Text(
                                 _getFormattedDate(
-                                  viewModel.currentSubscriptionResponse?.data?.currentPeriodEnd,
+                                  viewModel.currentSubscriptionResponse?.data?.currentPeriodEnd ??
+                                      viewModel.subscriptionListResponse?.data?.firstOrNull?.nextBillingDate,
                                 ),
                                 style: GiftPoseTextStyle.medium(
                                   fontWeight: FontWeight.w600,
@@ -969,7 +1145,11 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                                       ),
                                     ),
                                     Text(
-                                      "Enabled".tr(context),
+                                      (viewModel.isSubscriptionCancelled ||
+                                              viewModel.currentSubscriptionStatus == "canceled" ||
+                                              viewModel.currentSubscriptionStatus == "inactive")
+                                          ? "Disabled".tr(context)
+                                          : "Enabled".tr(context),
                                       style: GiftPoseTextStyle.medium(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 14,
@@ -981,7 +1161,9 @@ class _PremiumSubscriptionViewState extends State<PremiumSubscriptionView> {
                               ],
                             ),
                             Switch(
-                              value: true,
+                              value: !viewModel.isSubscriptionCancelled &&
+                                  viewModel.currentSubscriptionStatus != "canceled" &&
+                                  viewModel.currentSubscriptionStatus != "inactive",
                               activeThumbColor: const Color(0xff39D11F),
                               onChanged: (val) {},
                             ),

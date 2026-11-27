@@ -1,31 +1,28 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:giftpose/screens/main_view/widgets/hide_listing_bottomsheet.dart';
-import 'package:giftpose/screens/main_view/widgets/report_listing_bottomsheet.dart';
-import 'package:giftpose/utils/localization_provider.dart';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:giftpose/gen/assets.gen.dart';
 import 'package:giftpose/screens/main_view/viewmodels/dashboard_viewmodel.dart';
-import 'package:giftpose/screens/main_view/views/dashboard_view.dart';
+import 'package:giftpose/screens/main_view/widgets/hide_listing_bottomsheet.dart';
+import 'package:giftpose/screens/main_view/widgets/item_action_success_modal.dart';
+import 'package:giftpose/screens/main_view/widgets/report_listing_bottomsheet.dart';
 import 'package:giftpose/screens/main_view/widgets/transport_widgets.dart';
-import 'package:giftpose/utils/mediaquery.dart';
+import 'package:giftpose/utils/localization_provider.dart';
+import 'package:giftpose/utils/network_data_response.dart';
 import 'package:giftpose/utils/router/app_routes.dart';
 import 'package:giftpose/utils/theme/giftpose_colors.dart';
-import 'package:giftpose/utils/theme/giftpose_text_style.dart';
-import 'package:giftpose/utils/theme/theme.dart';
 import 'package:giftpose/utils/widgets/Giftpose_basescafold.dart';
-import 'package:giftpose/utils/widgets/bottom_sheet.dart';
 import 'package:giftpose/utils/widgets/giftpose_button.dart';
-import 'package:giftpose/utils/widgets/spacing.dart';
 import 'package:giftpose/utils/widgets/webview_screen.dart';
 import 'package:provider/provider.dart';
 
 class DetailsPage extends StatefulWidget {
   final String? location;
+  final String? itemId;
 
-  DetailsPage({super.key, required this.location});
+  const DetailsPage({super.key, required this.location, this.itemId});
 
   @override
   State<DetailsPage> createState() => _DetailsPageState();
@@ -39,823 +36,695 @@ class _DetailsPageState extends State<DetailsPage> {
   bool isTappedVehicle = false;
   bool _isNavigating = false;
   int selectedImageIndex = 0;
-
   bool isMarked = false;
-  bool hideListing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.itemId != null && widget.itemId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final vm = context.read<DashboardViewmodel>();
+        if (vm.fetchItemsByIdMeResponse.data?.data.id != widget.itemId) {
+          vm.fetchItemsById(id: widget.itemId!);
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).dividerColor;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF1F2937);
+    final secondaryTextColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+    final borderColor =
+        isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB);
 
     return Consumer<DashboardViewmodel>(
       builder: (context, vm, child) {
+        final itemData = vm.fetchItemsByIdMeResponse.data?.data;
+        if (itemData == null && vm.fetchItemsByIdMeResponse.status == Status.LOADING) {
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.arrow_back_ios_new, color: primaryTextColor),
+              ),
+            ),
+            body: const Center(
+              child: CupertinoActivityIndicator(radius: 14),
+            ),
+          );
+        }
+        final imageUrls = itemData?.imageUrls ?? [];
+        final heroImage = imageUrls.isNotEmpty && selectedImageIndex < imageUrls.length
+            ? imageUrls[selectedImageIndex]
+            : (imageUrls.isNotEmpty ? imageUrls.first : '');
+
         return GiftPoseBaseScaffold(
           showAppBar: false,
           includeVerticalPadding: false,
           includeHorizontalPadding: false,
-          centerTitle: true,
-          appBarLeadingWidget: InkWell(
-            onTap: () {
-              HapticFeedback.heavyImpact();
-              Navigator.pop(context);
-            },
-            child: Container(
-              width: 150,
-              height: 100,
-              decoration: BoxDecoration(
-                color: Colors.red,
-                borderRadius: BorderRadius.circular(
-                  20,
-                ), // Adjust the value for more/less rounding
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(14.0),
-                child: Assets.icons.back.svg(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                ),
-              ),
-            ),
-          ),
-
-          hasGradient: true,
-          appBarTitleWidget: Text(
-            "Gift Details".tr(context),
-            textAlign: TextAlign.center,
-
-            style: GiftPoseTextStyle.normal(fontWeight: FontWeight.w500),
-          ),
-
+          hasGradient: false,
           builder: (size) {
-            return SingleChildScrollView(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  YMargin(30),
-                              
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      InkWell(
-                        onTap: () {
-                          HapticFeedback.heavyImpact();
-                          Navigator.pop(context);
-                        },
-                        child: Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              20,
-                            ), // Adjust the value for more/less rounding
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.all(16.0),
-                            child: Assets.icons.back.svg(
-                              color: Theme.of(
-                                context,
-                              ).textTheme.bodyLarge?.color,
+            return SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // --- App Bar ---
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.pop(context);
+                            },
+                            icon: Icon(
+                              Icons.arrow_back_ios_new,
+                              size: 20.r,
+                              color: primaryTextColor,
                             ),
                           ),
-                        ),
+                          Text(
+                            "Gift Details".tr(context),
+                            style: TextStyle(
+                              fontFamily: 'Urbanist',
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w600,
+                              color: primaryTextColor,
+                            ),
+                          ),
+                          SizedBox(width: 48.w),
+                        ],
                       ),
-                              
-                      Text(
-                        "Gift Details".tr(context),
-                        textAlign: TextAlign.center,
-                              
-                        style: GiftPoseTextStyle.normal(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Container(height: 50, width: 50),
-                    ],
-                  ),
-                              
-                  GestureDetector(
-                    onTap: () {
-                      final dataResponse =
-                          vm.fetchItemsByIdMeResponse.data;
-                      if (dataResponse == null) return;
-                      final responseData = dataResponse.data;
-                      final heroImage =
-                          responseData.imageUrls.length >
-                              selectedImageIndex
-                          ? responseData.imageUrls[selectedImageIndex]
-                          : null;
-                      if (heroImage != null &&
-                          heroImage.toString().isNotEmpty) {
-                        showDialog(
-                          context: context,
-                          builder: (context) => Dialog(
-                            backgroundColor: Colors.transparent,
-                            insetPadding: EdgeInsets.all(10),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.none,
-                              children: [
-                                InteractiveViewer(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(
-                                      12,
-                                    ),
-                                    child: CachedNetworkImage(
-                                      imageUrl: heroImage.toString(),
-                                      fit: BoxFit.contain,
-                                      placeholder: (context, url) =>
-                                          Container(
+                    ),
+
+                    SizedBox(height: 8.h),
+
+                    // --- Hero Image ---
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      child: GestureDetector(
+                        onTap: () {
+                          if (heroImage.isNotEmpty) {
+                            showDialog(
+                              context: context,
+                              builder: (context) => Dialog(
+                                backgroundColor: Colors.transparent,
+                                insetPadding: const EdgeInsets.all(10),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    InteractiveViewer(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16.r),
+                                        child: CachedNetworkImage(
+                                          imageUrl: heroImage,
+                                          fit: BoxFit.contain,
+                                          placeholder: (context, url) => Container(
                                             color: Colors.grey.shade100,
-                                            child: Center(
-                                              child:
-                                                  CupertinoActivityIndicator(),
+                                            child: const Center(
+                                              child: CupertinoActivityIndicator(),
                                             ),
                                           ),
-                                      errorWidget:
-                                          (context, url, error) =>
-                                              Container(
-                                                color:
-                                                    Colors.grey.shade200,
-                                                child: Icon(
-                                                  Icons.error,
-                                                  color: Colors.grey,
-                                                ),
-                                              ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: -15,
-                                  right: -15,
-                                  child: GestureDetector(
-                                    onTap: () => Navigator.pop(context),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black26,
-                                            blurRadius: 4,
-                                            spreadRadius: 1,
+                                          errorWidget: (context, url, error) => Container(
+                                            color: Colors.grey.shade200,
+                                            child: const Icon(Icons.error, color: Colors.grey),
                                           ),
-                                        ],
-                                      ),
-                                      padding: EdgeInsets.all(8),
-                                      child: Icon(
-                                        Icons.close,
-                                        color: Colors.black,
-                                        size: 20,
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                    Positioned(
+                                      top: -15,
+                                      right: -15,
+                                      child: GestureDetector(
+                                        onTap: () => Navigator.pop(context),
+                                        child: Container(
+                                          decoration: const BoxDecoration(
+                                            color: Colors.white,
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black26,
+                                                blurRadius: 4,
+                                                spreadRadius: 1,
+                                              ),
+                                            ],
+                                          ),
+                                          padding: const EdgeInsets.all(8),
+                                          child: const Icon(Icons.close, color: Colors.black, size: 20),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: CachedNetworkImage(
-                        imageUrl: (() {
-                          final list = vm.fetchItemsByIdMeResponse.data?.data.imageUrls;
-                          if (list != null && list.isNotEmpty && selectedImageIndex < list.length) {
-                            return list[selectedImageIndex];
+                              ),
+                            );
                           }
-                          return '';
-                        })(),
-                        width: double.infinity,
-                        height: 277.w,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) => Container(
-                          width: double.infinity,
-                          height: 102.w,
-                          color: Colors.grey.shade200,
-                          child: Icon(Icons.error, color: Colors.grey),
-                        ),
-                        placeholder: (context, url) => Container(
-                          width: double.infinity,
-                          height: 102.w,
-                          color: Colors.grey.shade100,
-                          child: Center(
-                            child: CupertinoActivityIndicator(),
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16.r),
+                          child: CachedNetworkImage(
+                            imageUrl: heroImage,
+                            width: double.infinity,
+                            height: 300.h,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => Container(
+                              height: 300.h,
+                              color: isDark ? const Color(0xFF1F2937) : Colors.grey.shade100,
+                              child: const Center(child: CupertinoActivityIndicator()),
+                            ),
+                            errorWidget: (context, url, error) => Container(
+                              height: 300.h,
+                              color: isDark ? const Color(0xFF1F2937) : Colors.grey.shade200,
+                              child: Icon(Icons.broken_image, color: Colors.grey.shade400, size: 36.r),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Transform.translate(
-                    offset: Offset(0, -20),
-                    child: Container(
-                      width: width(context),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).scaffoldBackgroundColor,
+
+                    // --- Thumbnails Carousel (when imageUrls > 1) ---
+                    if (imageUrls.length > 1) ...[
+                      SizedBox(height: 14.h),
+                      SizedBox(
+                        height: 64.h,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          itemCount: imageUrls.length,
+                          separatorBuilder: (context, index) => SizedBox(width: 12.w),
+                          itemBuilder: (context, index) {
+                            final isSelected = selectedImageIndex == index;
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => selectedImageIndex = index);
+                              },
+                              child: Container(
+                                width: 64.w,
+                                height: 64.h,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? GiftPoseColors.primaryColor
+                                        : Colors.transparent,
+                                    width: 2.w,
+                                  ),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: CachedNetworkImage(
+                                    imageUrl: imageUrls[index],
+                                    fit: BoxFit.cover,
+                                    placeholder: (context, url) => Container(
+                                      color: Colors.grey.shade100,
+                                      child: const Center(child: CupertinoActivityIndicator()),
+                                    ),
+                                    errorWidget: (context, url, error) => Container(
+                                      color: Colors.grey.shade200,
+                                      child: const Icon(Icons.broken_image, size: 20, color: Colors.grey),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                              
+                    ],
+
+                    SizedBox(height: 18.h),
+
+                    // --- Item Title & Location Info ---
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          YMargin(14),
-                              
-                          Padding(
-                            padding: EdgeInsets.only(left: 20.0),
-                            child: SizedBox(
-                              height: 80.w,
-                              width: double.infinity,
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: List.generate(
-                                    vm
-                                            .fetchItemsByIdMeResponse
-                                            .data
-                                            ?.data
-                                            ?.imageUrls
-                                            .length ??
-                                        0,
-                                    (index) {
-                                      final imageUrl =
-                                          vm
-                                              .fetchItemsByIdMeResponse
-                                              .data
-                                              ?.data
-                                              ?.imageUrls[index] ??
-                                          '';
-                              
-                                      return GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            selectedImageIndex = index;
-                                          });
-                                        },
-                                        child: Padding(
-                                          padding: EdgeInsets.only(
-                                            right: 15.w,
-                                          ),
-                                          child: ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                            child: CachedNetworkImage(
-                                              imageUrl: imageUrl,
-                                              width: 60.w,
-                                              height: 60.w,
-                                              fit: BoxFit.cover,
-                                              errorWidget:
-                                                  (context, url, error) =>
-                                                      Container(
-                                                        width: 92.w,
-                                                        height: 86.w,
-                                                        color: Colors
-                                                            .grey
-                                                            .shade200,
-                                                        child: Icon(
-                                                          Icons.error,
-                                                          color:
-                                                              Colors.grey,
-                                                        ),
-                                                      ),
-                                              placeholder:
-                                                  (
-                                                    context,
-                                                    url,
-                                                  ) => Container(
-                                                    width: 92.w,
-                                                    height: 86.w,
-                                                    color: Colors
-                                                        .grey
-                                                        .shade100,
-                                                    child: Center(
-                                                      child:
-                                                          CupertinoActivityIndicator(),
-                                                    ),
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
+                          Text(
+                            itemData?.name ?? '',
+                            style: TextStyle(
+                              fontFamily: 'Urbanist',
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w600,
+                              color: primaryTextColor,
+                            ),
+                          ),
+                          SizedBox(height: 8.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on,
+                                    color: GiftPoseColors.primaryColor,
+                                    size: 16.r,
                                   ),
+                                  SizedBox(width: 4.w),
+                                  Text(
+                                    widget.location?.isNotEmpty == true
+                                        ? widget.location!
+                                        : "United Kingdom",
+                                    style: TextStyle(
+                                      fontFamily: 'Urbanist',
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w400,
+                                      color: secondaryTextColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                "${itemData?.distanceInMiles ?? 2} miles away".tr(context),
+                                style: TextStyle(
+                                  fontFamily: 'Urbanist',
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w400,
+                                  color: secondaryTextColor,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                          YMargin(14),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 20.0,
-                            ),
-                            child: Text(
-                              vm
-                                      .fetchItemsByIdMeResponse
-                                      .data
-                                      ?.data
-                                      ?.name ??
-                                  "",
-                              style: GiftPoseTextStyle.normal(
-                                fontWeight: FontWeight.w500,
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(height: 22.h),
+
+                    // --- Transport Options ---
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                isTappedPrivate = !isTappedPrivate;
+                                isTappedCycling = false;
+                                isTappedPublic = false;
+                                isTappedVehicle = false;
+                                isTappedWalking = false;
+                              });
+                            },
+                            child: TransportWidgets(
+                              location: itemData?.estimatedTravelTime.carPrivate ?? '',
+                              isTapped: isTappedPrivate,
+                              icon: Assets.icons.privateVehicle.svg(
+                                color: isTappedPrivate
+                                    ? GiftPoseColors.primaryColor
+                                    : secondaryTextColor,
                               ),
+                              title: "Private\nVehicle".tr(context),
                             ),
                           ),
-                          YMargin(10),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 20.0,
-                            ),
-                            child: Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Assets.icons.location.svg(
-                                      color: GiftPoseColors.primaryColor,
-                                    ),
-                                    XMargin(8),
-                                    Text(
-                                      widget.location ?? "",
-                                      style: GiftPoseTextStyle.small(
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  "${vm.fetchItemsByIdMeResponse.data?.data?.distanceInMiles ?? 0} miles away"
-                                      .tr(context),
-                                  style: GiftPoseTextStyle.small(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          YMargin(25),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 15.0,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Column(
-                                  children: [
-                                    InkWell(
-                                      onTap: () {
-                                        isTappedPrivate = true;
-                                        isTappedCycling = false;
-                                        isTappedPublic = false;
-                                        isTappedVehicle = false;
-                                        isTappedWalking = false;
-                                        setState(() {});
-                                      },
-                                      child: TransportWidgets(
-                                        location:
-                                            vm
-                                                .fetchItemsByIdMeResponse
-                                                .data
-                                                ?.data
-                                                ?.estimatedTravelTime
-                                                ?.carPrivate ??
-                                            "",
-                                        isTapped: isTappedPrivate,
-                                        icon: Assets.icons.privateVehicle
-                                            .svg(
-                                              color: isTappedPrivate
-                                                  ? GiftPoseColors
-                                                        .primaryColor
-                                                  : Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium
-                                                        ?.color,
-                                            ),
-                                        title: "Private Vehicle".tr(
-                                          context,
-                                        ),
-                                      ),
-                                    ),
-                                    YMargin(10),
-                                    // isTappedPrivate
-                                    //     ? Text(
-                                    //           vm.fetchItemsByIdMeResponse.data?.data?.estimatedTravelTime?.carPrivate ?? "",
-                                    //         textAlign: TextAlign.center,
-                              
-                              //         maxLines: 2,
-                              
-                              //         style: GiftPoseTextStyle.small(
-                              //           fontSize: 10,
-                              //           fontWeight: FontWeight.w400,
-                              //           color:  GiftPoseColors.primaryColor,
-                              
-                                    //         ),
-                                    //       )
-                                    //     : SizedBox.shrink(),
-                                  ],
-                                ),
-                                XMargin(20),
-                                InkWell(
-                                  onTap: () {
-                                    isTappedPrivate = false;
-                                    isTappedCycling = false;
-                                    isTappedPublic = true;
-                                    isTappedVehicle = false;
-                                    setState(() {});
-                                    isTappedWalking = false;
-                                  },
-                                  child: TransportWidgets(
-                                    location:
-                                        vm
-                                            .fetchItemsByIdMeResponse
-                                            .data
-                                            ?.data
-                                            ?.estimatedTravelTime
-                                            ?.publicTransport ??
-                                        "",
-                                    isTapped: isTappedPublic,
-                                    isTappedPublic: true,
-                                    icon: Assets.icons.publicTransport
-                                        .svg(
-                                          color: isTappedPublic
-                                              ? GiftPoseColors
-                                                    .primaryColor
-                                              : Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.color,
-                                        ),
-                                    title: "Public Transport".tr(context),
-                                  ),
-                                ),
-                              
-                                XMargin(20),
-                                InkWell(
-                                  onTap: () {
-                                    isTappedPrivate = false;
-                                    isTappedCycling = false;
-                                    isTappedPublic = false;
-                                    isTappedVehicle = false;
-                                    isTappedWalking = true;
-                                    setState(() {});
-                                  },
-                                  child: TransportWidgets(
-                                    location:
-                                        vm
-                                            .fetchItemsByIdMeResponse
-                                            .data
-                                            ?.data
-                                            ?.estimatedTravelTime
-                                            ?.walking ??
-                                        "",
-                                    isTapped: isTappedWalking,
-                                    icon: Assets.icons.walking.svg(
-                                      color: isTappedWalking
-                                          ? GiftPoseColors.primaryColor
-                                          : Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium?.color,
-                                    ),
-                                    title: "Walking".tr(context),
-                                  ),
-                                ),
-                                XMargin(20),
-                                InkWell(
-                                  onTap: () {
-                                    isTappedPrivate = false;
-                                    isTappedCycling = true;
-                                    isTappedPublic = false;
-                                    isTappedVehicle = false;
-                                    isTappedWalking = false;
-                                    setState(() {});
-                                  },
-                                  child: TransportWidgets(
-                                    location:
-                                        vm
-                                            .fetchItemsByIdMeResponse
-                                            .data
-                                            ?.data
-                                            ?.estimatedTravelTime
-                                            ?.cycling ??
-                                        "",
-                                    isTapped: isTappedCycling,
-                                    icon: Assets.icons.cycling.svg(
-                                      color: isTappedCycling
-                                          ? GiftPoseColors.primaryColor
-                                          : Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium?.color,
-                                    ),
-                                    title: "Cycling".tr(context),
-                                  ),
-                                ),
-                                XMargin(20),
-                                InkWell(
-                                  onTap: () {
-                                    isTappedPrivate = false;
-                                    isTappedCycling = false;
-                                    isTappedPublic = false;
-                                    isTappedVehicle = true;
-                                    isTappedWalking = false;
-                                    setState(() {});
-                                  },
-                                  child: TransportWidgets(
-                                    location:
-                                        vm
-                                            .fetchItemsByIdMeResponse
-                                            .data
-                                            ?.data
-                                            ?.estimatedTravelTime
-                                            ?.carHire ??
-                                        "",
-                                    isTapped: isTappedVehicle,
-                                    icon: Assets.icons.vehicleHire.svg(
-                                      color: isTappedVehicle
-                                          ? GiftPoseColors.primaryColor
-                                          : Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium?.color,
-                                    ),
-                                    title: "Vehicle Hire",
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          isTappedPublic
-                              ? YMargin(20)
-                              : SizedBox.shrink(),
-                          isTappedPublic
-                              ? Container(
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: 9,
-                                    horizontal: 15,
-                                  ),
-                                  width: width(context),
-                                  color:
-                                      GiftPoseColors.containerBackground,
-                                  child: Column(
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment
-                                                .spaceBetween,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Assets.icons.train.svg(),
-                                              XMargin(5),
-                                              Text(
-                                                "Train:".tr(context) +
-                                                    " ${vm.fetchItemsByIdMeResponse.data?.data?.estimatedTravelTime?.publicTransport ?? ''} mins",
-                                                textAlign:
-                                                    TextAlign.justify,
-                              
-                                          style: GiftPoseTextStyle.small(
-                                            fontWeight: FontWeight.w400,
-                                            color:
-                                                GiftPoseColors.textColor,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                              
-                                          Row(
-                                            children: [
-                                              Assets.icons.train.svg(),
-                                              XMargin(5),
-                                              Text(
-                                                "Tram:".tr(context) +
-                                                    " ${vm.fetchItemsByIdMeResponse.data?.data?.estimatedTravelTime?.publicTransport ?? ''} mins",
-                                                textAlign:
-                                                    TextAlign.justify,
-                              
-                                                style:
-                                                    GiftPoseTextStyle.small(
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                      color:
-                                                          GiftPoseColors
-                                                              .textColor,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                      YMargin(20),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment
-                                                .spaceBetween,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Assets.icons.train.svg(),
-                                              XMargin(5),
-                                              Text(
-                                                "Underground:".tr(
-                                                      context,
-                                                    ) +
-                                                    " ${vm.fetchItemsByIdMeResponse.data?.data?.estimatedTravelTime?.publicTransport ?? ''} mins",
-                                                textAlign:
-                                                    TextAlign.justify,
-                              
-                                                style:
-                                                    GiftPoseTextStyle.small(
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                      color:
-                                                          GiftPoseColors
-                                                              .textColor,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
-                                          Row(
-                                            children: [
-                                              Assets.icons.train.svg(),
-                                              XMargin(5),
-                                              Text(
-                                                "Bus:".tr(context) +
-                                                    " ${vm.fetchItemsByIdMeResponse.data?.data?.estimatedTravelTime?.publicTransport ?? ''} mins",
-                                                textAlign:
-                                                    TextAlign.justify,
-                              
-                                                style:
-                                                    GiftPoseTextStyle.small(
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                      color:
-                                                          GiftPoseColors
-                                                              .textColor,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : SizedBox.shrink(),
-                              
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 20.0,
-                            ),
-                            child: Text(
-                              "${vm.fetchItemsByIdMeResponse.data?.data?.description}"
-                                  .tr(context),
-                              textAlign: TextAlign.justify,
-                              
-                              style: GiftPoseTextStyle.small(
-                                fontWeight: FontWeight.w400,
-                                color: Theme.of(
-                                  context,
-                                ).textTheme.bodyMedium?.color,
+                          InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                isTappedPublic = !isTappedPublic;
+                                isTappedPrivate = false;
+                                isTappedCycling = false;
+                                isTappedVehicle = false;
+                                isTappedWalking = false;
+                              });
+                            },
+                            child: TransportWidgets(
+                              location: itemData?.estimatedTravelTime.publicTransport ?? '',
+                              isTapped: isTappedPublic,
+                              isTappedPublic: true,
+                              icon: Assets.icons.publicTransport.svg(
+                                color: isTappedPublic
+                                    ? GiftPoseColors.primaryColor
+                                    : secondaryTextColor,
                               ),
+                              title: "Public\nTransport".tr(context),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                isTappedWalking = !isTappedWalking;
+                                isTappedPrivate = false;
+                                isTappedCycling = false;
+                                isTappedPublic = false;
+                                isTappedVehicle = false;
+                              });
+                            },
+                            child: TransportWidgets(
+                              location: itemData?.estimatedTravelTime.walking ?? '',
+                              isTapped: isTappedWalking,
+                              icon: Assets.icons.walking.svg(
+                                color: isTappedWalking
+                                    ? GiftPoseColors.primaryColor
+                                    : secondaryTextColor,
+                              ),
+                              title: "Walking".tr(context),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                isTappedCycling = !isTappedCycling;
+                                isTappedPrivate = false;
+                                isTappedPublic = false;
+                                isTappedVehicle = false;
+                                isTappedWalking = false;
+                              });
+                            },
+                            child: TransportWidgets(
+                              location: itemData?.estimatedTravelTime.cycling ?? '',
+                              isTapped: isTappedCycling,
+                              icon: Assets.icons.cycling.svg(
+                                color: isTappedCycling
+                                    ? GiftPoseColors.primaryColor
+                                    : secondaryTextColor,
+                              ),
+                              title: "Cycling".tr(context),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                isTappedVehicle = !isTappedVehicle;
+                                isTappedPrivate = false;
+                                isTappedCycling = false;
+                                isTappedPublic = false;
+                                isTappedWalking = false;
+                              });
+                            },
+                            child: TransportWidgets(
+                              location: itemData?.estimatedTravelTime.carHire ?? '',
+                              isTapped: isTappedVehicle,
+                              icon: Assets.icons.vehicleHire.svg(
+                                color: isTappedVehicle
+                                    ? GiftPoseColors.primaryColor
+                                    : secondaryTextColor,
+                              ),
+                              title: "Vehicle\nHire".tr(context),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  YMargin(24),
-               
-                  _isNavigating
-                      ? Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 20.0),
-                          child: GiftPoseButton(
-                            title: !isMarked
-                                ? "Mark as Taken"
-                                : "Marked as Taken",
-                            borderColor: textColor,
-                            buttonType: GiftPoseButtonType.border,
-                            prefixIcon: isMarked
-                                ? Assets.icons.mark.svg()
-                                : SizedBox.shrink(),
-                            backgroundColor: !isMarked
-                                ? Theme.of(context).scaffoldBackgroundColor
-                                : Theme.of(context).textTheme.bodyMedium?.color,
-                            fontSize: 14,
-                            textColor: Theme.of(
-                              context,
-                            ).textTheme.bodyLarge?.color,
+
+                    // --- Public Transport Breakdown ---
+                    if (isTappedPublic) ...[
+                      SizedBox(height: 16.h),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20.w),
+                        child: Container(
+                          padding: EdgeInsets.all(14.w),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: borderColor),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Assets.icons.train.svg(),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Train: ${itemData?.estimatedTravelTime.publicTransport ?? ''} mins",
+                                        style: TextStyle(
+                                          fontFamily: 'Urbanist',
+                                          fontSize: 12.sp,
+                                          color: primaryTextColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    children: [
+                                      Assets.icons.train.svg(),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Tram: ${itemData?.estimatedTravelTime.publicTransport ?? ''} mins",
+                                        style: TextStyle(
+                                          fontFamily: 'Urbanist',
+                                          fontSize: 12.sp,
+                                          color: primaryTextColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 12.h),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Assets.icons.train.svg(),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Underground: ${itemData?.estimatedTravelTime.publicTransport ?? ''} mins",
+                                        style: TextStyle(
+                                          fontFamily: 'Urbanist',
+                                          fontSize: 12.sp,
+                                          color: primaryTextColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    children: [
+                                      Assets.icons.train.svg(),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Bus: ${itemData?.estimatedTravelTime.publicTransport ?? ''} mins",
+                                        style: TextStyle(
+                                          fontFamily: 'Urbanist',
+                                          fontSize: 12.sp,
+                                          color: primaryTextColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    SizedBox(height: 20.h),
+
+                    // --- Description ---
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      child: Text(
+                        itemData?.description ?? '',
+                        style: TextStyle(
+                          fontFamily: 'Urbanist',
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w400,
+                          color: secondaryTextColor,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(height: 28.h),
+
+                    // --- Action Buttons ---
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      child: Column(
+                        children: [
+                          // 1. Mark as Taken Button (Shown when user has requested or is managing)
+                          if (_isNavigating) ...[
+                            isMarked
+                                ? Container(
+                                    width: double.infinity,
+                                    height: 52.h,
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF374151)
+                                          : const Color(0xFFE5E7EB),
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.check,
+                                          color: isDark
+                                              ? const Color(0xFF9CA3AF)
+                                              : const Color(0xFF6B7280),
+                                          size: 18.r,
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Text(
+                                          "Marked as Taken".tr(context),
+                                          style: TextStyle(
+                                            fontFamily: 'Urbanist',
+                                            fontSize: 14.sp,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDark
+                                              ? const Color(0xFF9CA3AF)
+                                              : const Color(0xFF6B7280),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : GiftPoseButton(
+                                    title: "Mark as Taken".tr(context),
+                                    buttonType: GiftPoseButtonType.border,
+                                    borderColor: borderColor,
+                                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                                    textColor: primaryTextColor,
+                                    onTap: () {
+                                      HapticFeedback.heavyImpact();
+                                      setState(() {
+                                        isMarked = true;
+                                        vm.markItem(id: itemData?.id ?? "");
+                                      });
+                                    },
+                                  ),
+                            SizedBox(height: 12.h),
+                          ],
+
+                          // 2. Ask for gift items (Primary Green Button)
+                          GiftPoseButton(
+                            title: "Ask for gift items".tr(context),
+                            backgroundColor: GiftPoseColors.primaryColor,
+                            textColor: Colors.white,
                             onTap: () {
                               HapticFeedback.heavyImpact();
-                              isMarked = !isMarked;
-                              setState(() {
-                                vm.markItem(id: vm.fetchItemsByIdMeResponse.data?.data.id ?? "");
-              
-                              });
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => WebViewScreen(
+                                    url: itemData?.url ?? '',
+                                    title: "GiftPose",
+                                  ),
+                                ),
+                              );
+                              setState(() => _isNavigating = true);
                             },
                           ),
-                        )
-                      : SizedBox.shrink(),
-                  YMargin(24),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20.0),
-                    child: GiftPoseButton(
-                      title: "Ask for Gift Item",
-                      textColor: Theme.of(context).scaffoldBackgroundColor,
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => WebViewScreen(
-                              url:
-                                  vm.fetchItemsByIdMeResponse.data?.data.url ??
-                                  "",
-                              title: "GiftPose",
-                            ),
+
+                          SizedBox(height: 12.h),
+
+                          // 3. Hide Listing Button
+                          GiftPoseButton(
+                            title: "Hide Listing".tr(context),
+                            borderColor: borderColor,
+                            textColor: primaryTextColor,
+                            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                            buttonType: GiftPoseButtonType.border,
+                            onTap: () async {
+                              HapticFeedback.heavyImpact();
+                              final itemId = itemData?.id ?? '';
+                              final shouldHide = await showModalBottomSheet<bool>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => HideListingBottomsheet(id: itemId),
+                              );
+
+                              if (shouldHide == true && context.mounted) {
+                                final success = await vm.hideItem(
+                                  context: context,
+                                  id: itemId,
+                                  deviceID: vm.deviceId ?? '',
+                                );
+                                if (success && context.mounted) {
+                                  ItemActionSuccessModal.show(
+                                    context,
+                                    title: "Item Hidden".tr(context),
+                                    description: "This item has been hidden from your feed successfully.".tr(context),
+                                    onOkay: () {
+                                      Navigator.pushNamedAndRemoveUntil(
+                                        context,
+                                        AppRoutes.dashboard,
+                                        (route) => false,
+                                      );
+                                    },
+                                  );
+                                }
+                              }
+                            },
                           ),
-                        );
-                        setState(() => _isNavigating = true);
-                      },
+
+                          SizedBox(height: 12.h),
+
+                          // 4. Report Listing (Red Text Button)
+                          GiftPoseButton(
+                            title: "Report listing".tr(context),
+                            borderColor: Colors.transparent,
+                            textColor: const Color(0xFFDC2626),
+                            backgroundColor: Colors.transparent,
+                            buttonType: GiftPoseButtonType.text,
+                            onTap: () async {
+                              HapticFeedback.heavyImpact();
+                              final itemId = itemData?.id ?? '';
+                              final selectedReason = await showModalBottomSheet<String>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => ReportListingBottomsheet(id: itemId),
+                              );
+
+                              if (selectedReason != null &&
+                                  selectedReason.isNotEmpty &&
+                                  context.mounted) {
+                                final success = await vm.reportListing(
+                                  context: context,
+                                  id: itemId,
+                                  reason: selectedReason,
+                                );
+                                if (success && context.mounted) {
+                                  ItemActionSuccessModal.show(
+                                    context,
+                                    title: "Item Reported".tr(context),
+                                    description: "Thank you for reporting. This item has been flagged for review.".tr(context),
+                                    onOkay: () {
+                                      Navigator.pushNamedAndRemoveUntil(
+                                        context,
+                                        AppRoutes.dashboard,
+                                        (route) => false,
+                                      );
+                                    },
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                 Column(
-                          children: [
-                            YMargin(13),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 20.0),
-                              child: GiftPoseButton(
-                                title: "Hide Listing",
-                                borderColor: textColor,
-                                textColor: Theme.of(
-                                  context,
-                                ).textTheme.bodyLarge?.color,
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).scaffoldBackgroundColor,
-                                buttonType: GiftPoseButtonType.border,
-                                onTap: () {
-                                  HapticFeedback.heavyImpact();
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: Colors.transparent,
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.only(
-                                        topLeft: Radius.circular(20),
-                                        topRight: Radius.circular(20),
-                                      ),
-                                    ),
-                                    builder: (_) => HideListingBottomsheet(
-                                      id:
-                                          vm
-                                              .fetchItemsByIdMeResponse
-                                              .data
-                                              ?.data
-                                              .id ??
-                                          "",
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            YMargin(12),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 20.0),
-                              child: GiftPoseButton(
-                                title: "Report listing",
-                                borderColor: textColor,
-              
-                                textColor: Colors.red,
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).scaffoldBackgroundColor,
-                                buttonType: GiftPoseButtonType.text,
-                                onTap: () {
-                                  HapticFeedback.heavyImpact();
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: Colors.transparent,
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.only(
-                                        topLeft: Radius.circular(20),
-                                        topRight: Radius.circular(20),
-                                      ),
-                                    ),
-                                    builder: (_) => ReportListingBottomsheet(   id:
-                                          vm
-                                              .fetchItemsByIdMeResponse
-                                              .data
-                                              ?.data
-                                              .id ??
-                                          "",),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                  
-                  YMargin(40),
-                ],
+
+                    SizedBox(height: 36.h),
+                  ],
+                ),
               ),
             );
           },

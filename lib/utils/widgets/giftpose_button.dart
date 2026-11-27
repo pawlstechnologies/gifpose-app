@@ -28,18 +28,18 @@ class GiftPoseButton extends StatelessWidget {
     required this.title,
     this.onTap,
     this.width = double.infinity,
-    this.height = 49,
-    this.fontSize = 14,
+    this.height = 52,
+    this.fontSize = 15,
     this.prefixIcon,
     this.suffixIcon,
     this.backgroundColor,
     this.textColor,
-    this.borderRadius = 6,
+    this.borderRadius = 12,
     this.buttonType = GiftPoseButtonType.full,
     this.borderColor = Colors.transparent,
     this.elevation,
     this.isEnabled = true,
-});
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -88,8 +88,12 @@ class GiftPoseButton extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontSize: fontSize.sp,
-                        fontWeight: FontWeight.w400,
-                        color:textColor?? Theme.of(context).scaffoldBackgroundColor
+                        fontWeight: FontWeight.w600,
+                        color: textColor ??
+                            (buttonType == GiftPoseButtonType.border
+                                ? (Theme.of(context).textTheme.bodyLarge?.color ??
+                                    Colors.black)
+                                : Theme.of(context).scaffoldBackgroundColor),
                       ),
                     ),
                     if (suffixIcon != null)

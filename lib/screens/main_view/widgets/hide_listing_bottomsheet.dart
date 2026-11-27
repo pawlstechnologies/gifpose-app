@@ -1,105 +1,129 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:giftpose/screens/main_view/viewmodels/dashboard_viewmodel.dart';
 import 'package:giftpose/utils/localization_provider.dart';
-
-import 'package:giftpose/gen/assets.gen.dart';
-import 'package:giftpose/utils/theme/giftpose_text_style.dart';
-import 'package:giftpose/utils/theme/theme.dart';
+import 'package:giftpose/utils/theme/giftpose_colors.dart';
 import 'package:giftpose/utils/widgets/giftpose_button.dart';
-import 'package:giftpose/utils/widgets/giftpose_message_field.dart';
-import 'package:giftpose/utils/widgets/giftpose_textfield.dart';
-import 'package:giftpose/utils/widgets/spacing.dart';
 import 'package:provider/provider.dart';
 
 class HideListingBottomsheet extends StatelessWidget {
   final String id;
-  HideListingBottomsheet({super.key, required this.id});
+
+  const HideListingBottomsheet({super.key, required this.id});
 
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).dividerColor;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF1F2937);
+    final secondaryTextColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+    final borderColor =
+        isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB);
+
     return Consumer<DashboardViewmodel>(
       builder: (context, vm, child) {
         return Container(
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
           ),
-          child: ListView(
-            shrinkWrap: true,
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  InkWell(
-                    onTap: () {
-                      HapticFeedback.heavyImpact();
-                      Navigator.pop(context);
-                    },
-                    child: Assets.icons.close.svg(height: 30, width: 30),
+              // Close "X" button
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pop(context);
+                  },
+                  icon: Icon(
+                    Icons.close,
+                    size: 22.r,
+                    color: secondaryTextColor,
                   ),
-                  XMargin(10),
-                ],
+                ),
               ),
-              YMargin(14),
-              Assets.icons.hide.svg(height: 80, width: 80),
-              YMargin(18),
 
+              SizedBox(height: 8.h),
+
+              // Soft-green eye-off badge
+              Container(
+                width: 80.r,
+                height: 80.r,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE8F9E5),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.visibility_off_outlined,
+                    color: GiftPoseColors.primaryColor,
+                    size: 38.r,
+                  ),
+                ),
+              ),
+
+              SizedBox(height: 18.h),
+
+              // Title
               Text(
                 "Hide Listing".tr(context),
                 textAlign: TextAlign.center,
-
-                style: GiftPoseTextStyle.small(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                  fontSize: 14,
+                style: TextStyle(
+                  fontFamily: 'Urbanist',
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                  color: primaryTextColor,
                 ),
               ),
-              YMargin(10),
+
+              SizedBox(height: 6.h),
+
+              // Subtitle
               Text(
-                "Are you sure you want to hide this listing from your feed".tr(
-                  context,
-                ),
+                "Are you sure you want to hide this listing from your feed".tr(context),
                 textAlign: TextAlign.center,
-
-                style: GiftPoseTextStyle.small(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                  fontSize: 12,
+                style: TextStyle(
+                  fontFamily: 'Urbanist',
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w400,
+                  color: secondaryTextColor,
                 ),
               ),
-              YMargin(15),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.0),
-                child: GiftPoseButton(
-                  title: "Hide".tr(context),
-                  textColor: Theme.of(context).scaffoldBackgroundColor,
-                  onTap: () {
-                    HapticFeedback.heavyImpact();
-   print("device id ${vm.deviceId}");
-   vm.hideItem(id: id, deviceID: vm.deviceId??"");
-                  },
-                ),
-              ),
-              YMargin(10),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.0),
-                child: GiftPoseButton(
-                  title: "Cancel",
-                  borderColor: textColor,
 
-                  textColor: Theme.of(context).textTheme.bodyLarge?.color,
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  buttonType: GiftPoseButtonType.border,
-                  onTap: () {
-                    HapticFeedback.heavyImpact();
+              SizedBox(height: 28.h),
 
-                    Navigator.pop(context);
-                  },
-                ),
+              // Hide Button
+              GiftPoseButton(
+                title: "Hide".tr(context),
+                backgroundColor: GiftPoseColors.primaryColor,
+                textColor: Colors.white,
+                onTap: () {
+                  HapticFeedback.heavyImpact();
+                  Navigator.pop(context, true);
+                },
               ),
-              YMargin(20),
+
+              SizedBox(height: 12.h),
+
+              // Cancel Button
+              GiftPoseButton(
+                title: "Cancel".tr(context),
+                buttonType: GiftPoseButtonType.border,
+                borderColor: borderColor,
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                textColor: primaryTextColor,
+                onTap: () {
+                  HapticFeedback.heavyImpact();
+                  Navigator.pop(context);
+                },
+              ),
+
+              SizedBox(height: 16.h),
             ],
           ),
         );

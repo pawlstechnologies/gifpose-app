@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:giftpose/utils/localization_provider.dart';
-
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:giftpose/screens/onboarding/viewmodels/onboarding_viewmodel.dart';
+import 'package:giftpose/utils/localization_provider.dart';
 import 'package:giftpose/utils/theme/giftpose_colors.dart';
 import 'package:provider/provider.dart';
 
 class DurationSlider extends StatefulWidget {
   final Function(double)? onChanged;
 
-  DurationSlider({super.key, this.onChanged});
+  const DurationSlider({super.key, this.onChanged});
 
   @override
   State<DurationSlider> createState() => _DurationSliderState();
@@ -17,37 +17,52 @@ class DurationSlider extends StatefulWidget {
 class _DurationSliderState extends State<DurationSlider> {
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inactiveTrackColor =
+        isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB);
+    final labelColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF9CA3AF);
+
     return Consumer<OnboardingViewModel>(
       builder: (context, onboardVm, child) {
+        final currentMiles = onboardVm.miles.round();
+
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-
-            /// 🔥 CURRENT MILES DISPLAY
-            Text("${onboardVm.miles.toStringAsFixed(0)} miles".tr(context),
+            // Current Miles Display (e.g. "16miles")
+            Text(
+              "${currentMiles}miles".tr(context),
               style: TextStyle(
-                fontSize: 16,
+                fontFamily: 'Urbanist',
+                fontSize: 18.sp,
                 fontWeight: FontWeight.w600,
                 color: GiftPoseColors.primaryColor,
               ),
             ),
 
-            SizedBox(height: 10),
+            SizedBox(height: 12.h),
 
+            // Custom Slider
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 4,
+                trackHeight: 5.h,
                 activeTrackColor: GiftPoseColors.primaryColor,
-                inactiveTrackColor: GiftPoseColors.textColor2,
+                inactiveTrackColor: inactiveTrackColor,
                 thumbColor: GiftPoseColors.primaryColor,
-                overlayColor: GiftPoseColors.primaryColor.withOpacity(0.2),
-                thumbShape: RoundSliderThumbShape(enabledThumbRadius: 8),
+                overlayColor: GiftPoseColors.primaryColor.withValues(alpha: 0.15),
+                thumbShape: RoundSliderThumbShape(
+                  enabledThumbRadius: 10.r,
+                  elevation: 2,
+                ),
+                trackShape: const RoundedRectSliderTrackShape(),
               ),
               child: Slider(
                 min: 1,
                 max: 50,
                 divisions: 49,
-                value: onboardVm.miles,
+                value: onboardVm.miles.clamp(1.0, 50.0),
                 onChanged: (value) {
                   onboardVm.updateMiles(value);
                   widget.onChanged?.call(value);
@@ -55,16 +70,44 @@ class _DurationSliderState extends State<DurationSlider> {
               ),
             ),
 
-            SizedBox(height: 8),
+            SizedBox(height: 6.h),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text("1mi".tr(context), style: TextStyle(color: Colors.grey)),
-                Text("25mi".tr(context), style: TextStyle(color: Colors.grey)),
-                Text("50mi".tr(context), style: TextStyle(color: Colors.grey)),
-              ],
-            )
+            // Milestone Labels: 1miles, 25miles, 50miles
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "1miles".tr(context),
+                    style: TextStyle(
+                      fontFamily: 'Urbanist',
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w400,
+                      color: labelColor,
+                    ),
+                  ),
+                  Text(
+                    "25miles".tr(context),
+                    style: TextStyle(
+                      fontFamily: 'Urbanist',
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w400,
+                      color: labelColor,
+                    ),
+                  ),
+                  Text(
+                    "50miles".tr(context),
+                    style: TextStyle(
+                      fontFamily: 'Urbanist',
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w400,
+                      color: labelColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         );
       },

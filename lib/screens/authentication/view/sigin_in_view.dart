@@ -1,209 +1,426 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:giftpose/gen/assets.gen.dart';
 import 'package:giftpose/screens/authentication/viewmodel/authentication_viewmodel.dart';
 import 'package:giftpose/utils/localization_provider.dart';
-
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:giftpose/app.dart';
-import 'package:giftpose/gen/assets.gen.dart';
 import 'package:giftpose/utils/router/app_routes.dart';
 import 'package:giftpose/utils/theme/giftpose_colors.dart';
-import 'package:giftpose/utils/theme/giftpose_text_style.dart';
-import 'package:giftpose/utils/theme/theme.dart';
 import 'package:giftpose/utils/validators.dart';
 import 'package:giftpose/utils/widgets/Giftpose_basescafold.dart';
 import 'package:giftpose/utils/widgets/giftpose_button.dart';
 import 'package:giftpose/utils/widgets/giftpose_textfield.dart';
+import 'package:giftpose/utils/widgets/giftpose_toast.dart';
 import 'package:giftpose/utils/widgets/spacing.dart';
 import 'package:provider/provider.dart';
 
-class SigininScreen extends StatelessWidget with Validators {
-  SigininScreen({super.key});
-final formKey = GlobalKey<FormState>();
+class SigininScreen extends StatefulWidget {
+  const SigininScreen({super.key});
+
+  @override
+  State<SigininScreen> createState() => _SigininScreenState();
+}
+
+class _SigininScreenState extends State<SigininScreen> with Validators {
+  final _formKey = GlobalKey<FormState>();
+  bool _agreedToTerms = false;
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF111827);
+    final secondaryTextColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+    final socialBgColor =
+        isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF3F4F6);
+
     return Consumer<AuthenticationViewModel>(
       builder: (context, vm, child) {
-        final canPop = Navigator.canPop(context);
+        return GiftPoseBaseScaffold(
+          showAppBar: false,
+          hasGradient: false,
+          includeHorizontalPadding: false,
+          includeVerticalPadding: false,
+          builder: (size) {
+            return SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      YMargin(16.h),
 
-        return PopScope(
-          canPop: canPop,
-          onPopInvokedWithResult: (didPop, result) {
-            if (!didPop) {
-              Navigator.pushReplacementNamed(
-                context,
-                AppRoutes.dashboard,
-              );
-            }
-          },
-          child: GiftPoseBaseScaffold(
-            showAppBar: false,
-            hasGradient: true,
+                      // Top Bar with Back Arrow
+                      Row(
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20.r),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.pushReplacementNamed(
+                                  context,
+                                  AppRoutes.dashboard,
+                                );
+                              }
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.all(8.r),
+                              child: Assets.icons.back.svg(
+                                colorFilter: ColorFilter.mode(
+                                  primaryTextColor,
+                                  BlendMode.srcIn,
+                                ),
+                                width: 20.w,
+                                height: 20.h,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                        ],
+                      ),
 
-            builder: (size) {
-              return Column(
-                children: [
-                  YMargin(16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: InkWell(
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
-                        if (Navigator.canPop(context)) {
-                          Navigator.pop(context);
-                        } else {
-                          Navigator.pushReplacementNamed(
-                            context,
-                            AppRoutes.dashboard,
-                          );
-                        }
-                      },
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Center(
-                        child: Assets.icons.back.svg(
-                          colorFilter: ColorFilter.mode(
-                            Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black,
-                            BlendMode.srcIn,
+                      YMargin(16.h),
+
+                      // Gift Logo
+                      Assets.images.logo.image(
+                        height: 52.h,
+                        width: 52.w,
+                        fit: BoxFit.contain,
+                      ),
+
+                      YMargin(20.h),
+
+                      // Title
+                      Text(
+                        "Welcome Back".tr(context),
+                        style: TextStyle(
+                          fontFamily: 'Urbanist',
+                          fontSize: 24.sp,
+                          fontWeight: FontWeight.w600,
+                          color: primaryTextColor,
+                        ),
+                      ),
+
+                      YMargin(28.h),
+
+                      // Email address
+                      GiftPoseTextField(
+                        controller: vm.emailCtrl,
+                        hintText: "Enter your email address".tr(context),
+                        fieldName: "Email address".tr(context),
+                        validator: isValidEmailAddress,
+                      ),
+
+                      YMargin(14.h),
+
+                      // Enter Password
+                      GiftPoseTextField(
+                        controller: vm.passwordCtrl,
+                        hintText: "Enter your password".tr(context),
+                        fieldName: "Enter Password".tr(context),
+                        obscureText: vm.obscureText2,
+                        validator: isRequired,
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            vm.updateObscureText2();
+                          },
+                          icon: Icon(
+                            vm.obscureText2
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: Colors.grey,
+                            size: 20.r,
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                YMargin(16),
-                Assets.images.logo.image(height: 40, width: 40),
-                YMargin(26),
-                Text(
-                  "Welcome Back".tr(context),
-                  style: GiftPoseTextStyle.heading1(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                YMargin(26),
 
-                GiftPoseTextField(
-                  controller: vm.emailCtrl,
-                  hintText: "Enter your email".tr(context),
-                  fieldName: "Email".tr(context),
-        
-                 
-                ),
-                GiftPoseTextField(
-                  controller: vm.passwordCtrl,
-                  hintText: "password".tr(context),
-                  fieldName: "Password".tr(context),
-                  obscureText: vm.obscureText2,
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      vm.updateObscureText2();
-                    },
-                    icon: Icon(
-                      vm.obscureText2 ? Icons.visibility : Icons.visibility_off,
-                    ),
-                  ),
-                ),
+                      YMargin(10.h),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.forgotPasswordScreen,
-                        );
-                      },
-                      child: Text(
-                        "Forgot Password".tr(context),
-                        style: GiftPoseTextStyle.medium(
-                          color: GiftPoseColors.primaryColor,
-                          fontSize: 14,
+                      // Forgot Password Link (Right Aligned)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: InkWell(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.forgotPasswordScreen,
+                            );
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 4.h),
+                            child: Text(
+                              "Forgot Password?".tr(context),
+                              style: TextStyle(
+                                fontFamily: 'Urbanist',
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: GiftPoseColors.primaryColor,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                YMargin(18),
 
-                GiftPoseButton(
-                  title: "Log In".tr(context),
-                  onTap: () {
-                    HapticFeedback.heavyImpact();
-                    vm.signIn();
-                  },
-                ),
-                YMargin(27),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Divider(color: Theme.of(context).dividerColor),
-                    ),
-                    XMargin(10),
-                    Text(
-                      "Or Sign In with".tr(context),
-                      style: GiftPoseTextStyle.medium(
-                        fontSize: 14,
-                        color: Theme.of(context).textTheme.bodyMedium!.color,
+                      YMargin(16.h),
+
+                      // Terms and Condition Checkbox matching iPhone 16 Pro - 35.png
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                _agreedToTerms = !_agreedToTerms;
+                              });
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: 20.r,
+                              height: 20.r,
+                              decoration: BoxDecoration(
+                                color: _agreedToTerms
+                                    ? GiftPoseColors.primaryColor
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(4.r),
+                                border: Border.all(
+                                  color: _agreedToTerms
+                                      ? GiftPoseColors.primaryColor
+                                      : (isDark
+                                          ? const Color(0xFF4B5563)
+                                          : const Color(0xFFD1D5DB)),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: _agreedToTerms
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 14.r,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          XMargin(10.w),
+                          Expanded(
+                            child: RichText(
+                              text: TextSpan(
+                                style: TextStyle(
+                                  fontFamily: 'Urbanist',
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w400,
+                                  color: secondaryTextColor,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: "I agree to the ".tr(context),
+                                  ),
+                                  TextSpan(
+                                    text: "Terms and condition".tr(context),
+                                    style: TextStyle(
+                                      color: GiftPoseColors.primaryColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    recognizer: TapGestureRecognizer()
+                                      ..onTap = () {
+                                        HapticFeedback.selectionClick();
+                                        Navigator.pushNamed(
+                                          context,
+                                          AppRoutes.termsAndConduct,
+                                        );
+                                      },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    XMargin(10),
-                    Expanded(
-                      child: Divider(color: Theme.of(context).dividerColor),
-                    ),
-                  ],
-                ),
-                YMargin(35),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 42.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Assets.icons.ex.svg(),
-                      Assets.images.facebook.image(height: 47, width: 47),
-                      Assets.icons.apple.svg(),
-                      Assets.images.google.image(height: 47, width: 47),
+
+                      YMargin(24.h),
+
+                      // Login Button
+                      GiftPoseButton(
+                        title: "Login".tr(context),
+                        height: 52.h,
+                        borderRadius: 12.r,
+                        fontSize: 16.sp,
+                        backgroundColor: GiftPoseColors.primaryColor,
+                        textColor: Colors.white,
+                        isEnabled: _agreedToTerms,
+                        onTap: () {
+                          if (!_agreedToTerms) {
+                            CustomToast.show(
+                              context: context,
+                              message:
+                                  "Please agree to the Terms and condition"
+                                      .tr(context),
+                            );
+                            return;
+                          }
+                          if (_formKey.currentState!.validate()) {
+                            HapticFeedback.heavyImpact();
+                            vm.signIn();
+                          }
+                        },
+                      ),
+
+                      YMargin(28.h),
+
+                      // Divider with "Or Sign In with"
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: isDark
+                                  ? const Color(0xFF374151)
+                                  : const Color(0xFFE5E7EB),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 14.w),
+                            child: Text(
+                              "Or Sign In with".tr(context),
+                              style: TextStyle(
+                                fontFamily: 'Urbanist',
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w400,
+                                color: secondaryTextColor,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: isDark
+                                  ? const Color(0xFF374151)
+                                  : const Color(0xFFE5E7EB),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      YMargin(24.h),
+
+                      // Social Buttons Row
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _buildSocialButton(
+                            child: Assets.icons.ex.svg(
+                              width: 18.w,
+                              height: 18.h,
+                              colorFilter: ColorFilter.mode(
+                                primaryTextColor,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                            bgColor: socialBgColor,
+                          ),
+                          XMargin(16.w),
+                          _buildSocialButton(
+                            child: Assets.images.facebook.image(
+                              width: 24.w,
+                              height: 24.h,
+                            ),
+                            bgColor: socialBgColor,
+                          ),
+                          XMargin(16.w),
+                          _buildSocialButton(
+                            child: Assets.icons.apple.svg(
+                              width: 20.w,
+                              height: 20.h,
+                              colorFilter: ColorFilter.mode(
+                                primaryTextColor,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                            bgColor: socialBgColor,
+                          ),
+                          XMargin(16.w),
+                          _buildSocialButton(
+                            child: Assets.images.google.image(
+                              width: 22.w,
+                              height: 22.h,
+                            ),
+                            bgColor: socialBgColor,
+                          ),
+                        ],
+                      ),
+
+                      YMargin(32.h),
+
+                      // Do not have an Account? SignIn
+                      InkWell(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          Navigator.pushReplacementNamed(
+                            context,
+                            AppRoutes.createAccountPage,
+                          );
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              "Do not have an Account? ".tr(context),
+                              style: TextStyle(
+                                fontFamily: 'Urbanist',
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w400,
+                                color: secondaryTextColor,
+                              ),
+                            ),
+                            Text(
+                              "SignIn".tr(context),
+                              style: TextStyle(
+                                fontFamily: 'Urbanist',
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: GiftPoseColors.primaryColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      YMargin(32.h),
                     ],
                   ),
                 ),
-                YMargin(35),
-                InkWell(
-                  onTap: () {
-                    HapticFeedback.heavyImpact();
-                    Navigator.pushNamed(
-                      context,
-                      AppRoutes.createAccountPage,
-                    );
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        "Don't have an account?".tr(context),
-                        style: GiftPoseTextStyle.medium(
-                          color: Theme.of(context).textTheme.bodyMedium!.color,
-                          fontSize: 14,
-                        ),
-                      ),
-                      XMargin(8),
-                      Text(
-                        "Sign Up".tr(context),
-                        style: GiftPoseTextStyle.medium(
-                          fontSize: 14,
-                          color: GiftPoseColors.primaryColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             );
           },
+        );
+      },
+    );
+  }
+
+  Widget _buildSocialButton({
+    required Widget child,
+    required Color bgColor,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(26.r),
+      onTap: () {
+        HapticFeedback.selectionClick();
+      },
+      child: Container(
+        width: 52.r,
+        height: 52.r,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: bgColor,
+          shape: BoxShape.circle,
         ),
-      );
-    },
-  );
+        child: child,
+      ),
+    );
   }
 }

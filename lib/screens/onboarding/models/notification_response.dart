@@ -20,9 +20,11 @@ class NotificationResponse {
     });
 
     factory NotificationResponse.fromJson(Map<String, dynamic> json) => NotificationResponse(
-        status: json["status"],
-        message: json["message"],
-        data: NotificationResponseData.fromJson(json["data"]),
+        status: json["status"] == true,
+        message: (json["message"] ?? "").toString(),
+        data: json["data"] is Map<String, dynamic>
+            ? NotificationResponseData.fromJson(json["data"] as Map<String, dynamic>)
+            : NotificationResponseData(total: 0, unreadCount: 0, notifications: []),
     );
 
     Map<String, dynamic> toJson() => {
@@ -44,9 +46,15 @@ class NotificationResponseData {
     });
 
     factory NotificationResponseData.fromJson(Map<String, dynamic> json) => NotificationResponseData(
-        total: json["total"],
-        unreadCount: json["unreadCount"],
-        notifications: List<Notifications>.from(json["notifications"].map((x) => Notifications.fromJson(x))),
+        total: (json["total"] as num?)?.toInt() ?? 0,
+        unreadCount: (json["unreadCount"] as num?)?.toInt() ?? 0,
+        notifications: json["notifications"] is List
+            ? List<Notifications>.from(
+                (json["notifications"] as List).map(
+                  (x) => Notifications.fromJson(Map<String, dynamic>.from(x as Map)),
+                ),
+              )
+            : [],
     );
 
     Map<String, dynamic> toJson() => {
@@ -86,18 +94,24 @@ class Notifications {
     });
 
     factory Notifications.fromJson(Map<String, dynamic> json) => Notifications(
-        id: json["_id"],
-        deviceId: json["deviceId"],
-        userId: json["userId"],
-        title: json["title"],
-        message: json["message"],
-        type: json["type"],
-        read: json["read"],
-        img: json["img"],
-        data: NotificationData.fromJson(json["data"]),
-        createdAt: DateTime.parse(json["createdAt"]),
-        updatedAt: DateTime.parse(json["updatedAt"]),
-        v: json["__v"],
+        id: (json["_id"] ?? json["id"] ?? "").toString(),
+        deviceId: (json["deviceId"] ?? "").toString(),
+        userId: (json["userId"] ?? "").toString(),
+        title: (json["title"] ?? "Notification").toString(),
+        message: (json["message"] ?? "").toString(),
+        type: (json["type"] ?? "New_Item_Alert").toString(),
+        read: json["read"] == true,
+        img: json["img"]?.toString(),
+        data: json["data"] is Map
+            ? NotificationData.fromJson(Map<String, dynamic>.from(json["data"] as Map))
+            : NotificationData(itemId: ""),
+        createdAt: json["createdAt"] != null
+            ? (DateTime.tryParse(json["createdAt"].toString()) ?? DateTime.now())
+            : DateTime.now(),
+        updatedAt: json["updatedAt"] != null
+            ? (DateTime.tryParse(json["updatedAt"].toString()) ?? DateTime.now())
+            : DateTime.now(),
+        v: (json["__v"] as num?)?.toInt() ?? 0,
     );
 
     Map<String, dynamic> toJson() => {
@@ -124,7 +138,7 @@ class NotificationData {
     });
 
     factory NotificationData.fromJson(Map<String, dynamic> json) => NotificationData(
-        itemId: json["itemId"],
+        itemId: (json["itemId"] ?? "").toString(),
     );
 
     Map<String, dynamic> toJson() => {

@@ -5,6 +5,7 @@ class AppRoutes {
     static const String onboard = "/onboard";
         static const String consentPage = "/consentPage";
             static const String postcodePage = "/postcodePage";
+            static const String notificationIntervalPage = "/notificationIntervalPage";
             static const String dashboard ="dashboard";
   static const String loaderPage = "/loaderPage";
   static const String notificationsPage = "/notificationsPage";
@@ -30,7 +31,17 @@ class AppRoutes {
      static const String resetPasswordScreen = "/resetPasswordScreen";
     static const String enterOtpScreen = "/enterOtpScreen";   
     static const String verifyEmailScreen = "/verifyEmailScreen";   
+    static const String termsAndConduct = "/termsAndConduct";   
          
       
     static const String profileScreen = "/profileScreen";  
+
+    // Post an Item & Donations
+    static const String postAnItem = "/postAnItem";
+    static const String editCategory = "/editCategory";
+    static const String editLocation = "/editLocation";
+    static const String postSuccess = "/postSuccess";
+    static const String myDonations = "/myDonations";
+    static const String donationDetails = "/donationDetails";
+    static const String editPost = "/editPost";
 }

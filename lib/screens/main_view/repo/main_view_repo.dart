@@ -78,6 +78,8 @@ abstract class MainViewRepo {
   });
    Future<FetchAlertListResponse> fetchAlertList({  required String deviceID,});
    Future<NotificationResponse> fetchNotification({  required String deviceID,});
+   Future<bool> markNotificationAsRead({required String notificationId});
+   Future<bool> markAllNotificationsAsRead({required String deviceId});
 
   Future<CreatePaymentIntentResponse> createPaymentIntent({
     required CreatePaymentIntentRequest  createPaymentIntentRequest,

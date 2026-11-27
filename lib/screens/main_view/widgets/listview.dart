@@ -207,13 +207,15 @@ class ListViewWidget extends StatelessWidget {
   final UserLocation userLocation;
   final bool hasReachedMax;
   final bool isLoadingMore;
+  final List<FetchItemsNearMeData>? items;
 
-  ListViewWidget({
+  const ListViewWidget({
     super.key,
     this.scrollController,
     required this.hasReachedMax,
     required this.isLoadingMore,
     required this.userLocation,
+    this.items,
   });
 
   @override
@@ -223,51 +225,68 @@ class ListViewWidget extends StatelessWidget {
 
     return Consumer<DashboardViewmodel>(
       builder: (context, dashVM, child) {
-        final items = dashVM.items;
+        final feedItems = items ?? dashVM.items;
 
-        if (items.isEmpty) {
-          return Center(child: Text('No items available'.tr(context)));
+        if (feedItems.isEmpty) {
+          return Center(
+            child: Text(
+              'No items available'.tr(context),
+              style: TextStyle(
+                fontFamily: 'Urbanist',
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          );
         }
 
         final bool isSubscribed = dashVM.isSubscribed;
         final bool isLoading =
             dashVM.fetchItemsNearMeResponse.status == Status.LOADING;
         final bool showPromo1 =
-            !isSubscribed && !isLoading && items.length > firstPromoIndex;
+            !isSubscribed && !isLoading && feedItems.length > firstPromoIndex;
         final bool showPromo2 =
             !isSubscribed &&
             !isLoading &&
-            items.length > (secondPromoIndex - 1);
+            feedItems.length > (secondPromoIndex - 1);
 
-        int totalItemCount = items.length;
+        int totalItemCount = feedItems.length;
         if (showPromo1) totalItemCount += 1;
         if (showPromo2) totalItemCount += 1;
         if (!hasReachedMax) totalItemCount += 1;
 
         return ListView.separated(
           controller: scrollController,
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 90.h),
           itemCount: totalItemCount,
-          separatorBuilder: (context, index) => const YMargin(12),
+          separatorBuilder: (context, index) => YMargin(12.h),
           itemBuilder: (context, index) {
             // 1. First Promo Card
             if (showPromo1 && index == firstPromoIndex) {
-              return PremiumProCardListview(
-                onTap: () {
-                  HapticFeedback.heavyImpact();
-                  Navigator.pushNamed(context, AppRoutes.premiumSubscription);
-                },
+              return _AnimatedListItem(
+                index: index,
+                child: PremiumProCardListview(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pushNamed(context, AppRoutes.premiumSubscription);
+                  },
+                ),
               );
             }
 
             // 2. Second Promo Card (PremiumProCard)
             if (showPromo2 && index == secondPromoIndex) {
-              return PremiumProCardListview(
-                onTap: () {
-                  HapticFeedback.heavyImpact();
-                  Navigator.pushNamed(context, AppRoutes.premiumSubscription);
-                },
+              return _AnimatedListItem(
+                index: index,
+                child: PremiumProCardListview(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pushNamed(context, AppRoutes.premiumSubscription);
+                  },
+                ),
               );
             }
 
@@ -281,30 +300,53 @@ class ListViewWidget extends StatelessWidget {
             }
 
             // 3. Dynamic Footer Loading Indicator
-            if (dataIndex >= items.length) {
+            if (dataIndex >= feedItems.length) {
               return _buildLoadingIndicator();
             }
 
             // 4. Standard List Item Card Feed Row
-            final data = items[dataIndex];
-            return InkWell(
-              onTap: () async {
-                HapticFeedback.heavyImpact();
-                await dashVM.fetchItemsById(id: data.id);
-                if (context.mounted &&
-                    dashVM.fetchItemsByIdMeResponse.data?.success == true) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          DetailsPage(location: userLocation.city),
-                    ),
-                  );
-                }
-              },
-              child: CategoryListItem(
-                response: data,
-                userLocation: userLocation,
+            final data = feedItems[dataIndex];
+            return _AnimatedListItem(
+              index: index,
+              child: _ListTapScaleWrapper(
+                onTap: () async {
+                  HapticFeedback.lightImpact();
+                  await dashVM.fetchItemsById(id: data.id);
+                  if (context.mounted &&
+                      dashVM.fetchItemsByIdMeResponse.data?.success == true) {
+                    Navigator.push(
+                      context,
+                      PageRouteBuilder(
+                        transitionDuration: const Duration(milliseconds: 280),
+                        reverseTransitionDuration:
+                            const Duration(milliseconds: 240),
+                        pageBuilder: (context, animation, secondaryAnimation) =>
+                            DetailsPage(location: userLocation.city),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                          final curved = CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          );
+                          return FadeTransition(
+                            opacity: curved,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.03),
+                                end: Offset.zero,
+                              ).animate(curved),
+                              child: child,
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  }
+                },
+                child: CategoryListItem(
+                  response: data,
+                  userLocation: userLocation,
+                ),
               ),
             );
           },
@@ -329,11 +371,69 @@ class ListViewWidget extends StatelessWidget {
   }
 }
 
+class _AnimatedListItem extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const _AnimatedListItem({required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final delayMs = (index % 6) * 35;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 300 + delayMs),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, childWidget) {
+        return Opacity(
+          opacity: value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, 10 * (1 - value)),
+            child: childWidget,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _ListTapScaleWrapper extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+
+  const _ListTapScaleWrapper({required this.child, required this.onTap});
+
+  @override
+  State<_ListTapScaleWrapper> createState() => _ListTapScaleWrapperState();
+}
+
+class _ListTapScaleWrapperState extends State<_ListTapScaleWrapper> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class CategoryListItem extends StatelessWidget {
   final FetchItemsNearMeData response;
   final UserLocation userLocation;
 
-  CategoryListItem({
+  const CategoryListItem({
     super.key,
     required this.response,
     required this.userLocation,
@@ -341,63 +441,106 @@ class CategoryListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF111827);
+    final secondaryTextColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 8.h),
+      padding: EdgeInsets.all(10.r),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF121212) : Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: isDark ? const Color(0xFF222222) : const Color(0xFFEAECEF),
+          width: 1,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16.r),
-            child: CachedNetworkImage(
-              imageUrl: response.thumbnail ?? '',
-              height: 110.h,
-              width: 150.w,
-              fit: BoxFit.cover,
-              errorWidget: (context, url, error) => Container(
-                height: 110.h,
-                width: 150.w,
-                color: Colors.grey.shade200,
-                child: const Icon(Icons.error, color: Colors.grey),
+          Container(
+            width: 112.w,
+            height: 82.h,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF1F5F9),
+                width: 1,
               ),
-              placeholder: (context, url) => Container(
-                height: 110.h,
-                width: 150.w,
-                color: Colors.grey.shade100,
-                child: const Center(child: CupertinoActivityIndicator()),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(11.r),
+              child: CachedNetworkImage(
+                imageUrl: response.thumbnail ?? '',
+                fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 220),
+                errorWidget: (context, url, error) => Container(
+                  color: isDark
+                      ? const Color(0xFF1C1C1C)
+                      : Colors.grey.shade100,
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: Colors.grey.shade500,
+                    size: 22.r,
+                  ),
+                ),
+                placeholder: (context, url) => Container(
+                  color: isDark
+                      ? const Color(0xFF1C1C1C)
+                      : Colors.grey.shade100,
+                  child: const Center(child: CupertinoActivityIndicator()),
+                ),
               ),
             ),
           ),
-
-          SizedBox(width: 16.w),
-
+          SizedBox(width: 14.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  response.name ?? 'No name',
+                  response.name,
                   style: TextStyle(
-                    fontWeight: FontWeight.w400,
-                    fontSize: 16.sp,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                    fontFamily: 'Urbanist',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.sp,
+                    letterSpacing: -0.15,
+                    color: primaryTextColor,
+                    height: 1.3,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-
-                SizedBox(height: 16.h),
-
+                SizedBox(height: 6.h),
                 Row(
                   children: [
-                    Assets.icons.location.svg(height: 18.r, width: 18.r),
-                    SizedBox(width: 6.w),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 13.5.r,
+                      color: secondaryTextColor,
+                    ),
+                    SizedBox(width: 4.w),
                     Expanded(
                       child: Text(
-                        userLocation.city ?? "United Kingdom",
+                        userLocation.city.isNotEmpty
+                            ? userLocation.city
+                            : "United Kingdom",
                         style: TextStyle(
-                          fontSize: 14.sp,
-                          color: Colors.grey.shade600,
+                          fontFamily: 'Urbanist',
+                          fontWeight: FontWeight.w400,
+                          fontSize: 12.sp,
+                          color: secondaryTextColor,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -407,6 +550,12 @@ class CategoryListItem extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          SizedBox(width: 8.w),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 18.r,
+            color: secondaryTextColor.withValues(alpha: 0.6),
           ),
         ],
       ),

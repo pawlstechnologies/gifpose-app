@@ -69,6 +69,7 @@ class FetchItemsNearMeData {
     int visitCount;
     double distanceInMeters;
     double distanceInMiles;
+    bool? isAiSuggested;
 
     FetchItemsNearMeData({
         required this.id,
@@ -79,6 +80,7 @@ class FetchItemsNearMeData {
         required this.visitCount,
         required this.distanceInMeters,
         required this.distanceInMiles,
+        this.isAiSuggested,
     });
 
     factory FetchItemsNearMeData.fromJson(Map<String, dynamic> json) => FetchItemsNearMeData(
@@ -90,6 +92,7 @@ class FetchItemsNearMeData {
         visitCount: json["visitCount"] ?? 0,
         distanceInMeters: json["distanceInMeters"]?.toDouble() ?? 0.0,
         distanceInMiles: json["distanceInMiles"]?.toDouble() ?? 0.0,
+        isAiSuggested: json["isAiSuggested"] ?? json["aiSuggested"] ?? (json["source"] == "ai"),
     );
 
     Map<String, dynamic> toJson() => {
@@ -101,6 +104,7 @@ class FetchItemsNearMeData {
         "visitCount": visitCount,
         "distanceInMeters": distanceInMeters,
         "distanceInMiles": distanceInMiles,
+        "isAiSuggested": isAiSuggested,
     };
 }
 

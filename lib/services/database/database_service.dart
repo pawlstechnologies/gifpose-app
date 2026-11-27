@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -20,8 +19,7 @@ class DatabaseService {
    Future boxes() async {
    await Hive.openBox<bool>(StorageKeys.isRegistered);
    await Hive.openBox<String>(StorageKeys.language);
-
-
+   await Hive.openBox<String>(StorageKeys.notificationFrequency);
   }
 
   Future clearDB() async {
@@ -91,6 +89,30 @@ class DatabaseService {
     } catch (e) {
       if (kDebugMode) {
         log(e.toString());
+      }
+    }
+  }
+
+  String getNotificationFrequency() {
+    try {
+      if (Hive.isBoxOpen(StorageKeys.notificationFrequency)) {
+        Box<String> box = Hive.box(StorageKeys.notificationFrequency);
+        return box.values.isNotEmpty ? box.values.first : 'instant';
+      }
+    } catch (_) {}
+    return 'instant';
+  }
+
+  Future saveNotificationFrequency(String value) async {
+    try {
+      Box<String> box = Hive.isBoxOpen(StorageKeys.notificationFrequency)
+          ? Hive.box(StorageKeys.notificationFrequency)
+          : await Hive.openBox<String>(StorageKeys.notificationFrequency);
+      await box.clear();
+      await box.add(value);
+    } catch (e) {
+      if (kDebugMode) {
+        log("saveNotificationFrequency error: $e");
       }
     }
   }

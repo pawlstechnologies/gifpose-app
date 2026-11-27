@@ -1,68 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-class GiftPoseOtpField extends StatelessWidget {
-  final int length;
-  final String value;
-  final ValueChanged<String>? onChanged;
-  final Color backgroundColor;
-  final Color? dotColor;
-  final Color? emptyDotColor;
-
-  const GiftPoseOtpField({
-    Key? key,
-    this.length = 6,
-    required this.value,
-    this.onChanged,
-    this.backgroundColor = const Color(0xFF6E6E8E), // Example: purple/grey
-    this.dotColor = const Color(0xFFD1D3DB), // Example: light grey
-    this.emptyDotColor = const Color(0xFFD1D3DB),
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color:     Theme.of(context).primaryColor,)
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(length, (index) {
-          bool filled = index < value.length;
-          return Container(
-            width: 12.w,
-            height: 12.w,
-            decoration: BoxDecoration(
-              color: filled ? dotColor : emptyDotColor?.withOpacity(0.5),
-              shape: BoxShape.circle,
-            ),
-          );
-        }),
-      ),
-    );
-  }
-}
 class GiftPoseOtpInputField extends StatefulWidget {
   final int length;
-  final Color backgroundColor;
-  final Color? dotColor;
-  final Color? emptyDotColor;
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onCompleted;
 
   const GiftPoseOtpInputField({
-    Key? key,
-    this.length = 6,
-    this.backgroundColor = const Color(0xFF6E6E8E),
-    this.dotColor = const Color(0xFFD1D3DB),
-    this.emptyDotColor = const Color(0xFFD1D3DB),
+    super.key,
+    this.length = 5,
     this.controller,
     this.onChanged,
-  }) : super(key: key);
+    this.onCompleted,
+  });
 
   @override
   State<GiftPoseOtpInputField> createState() => _GiftPoseOtpInputFieldState();
@@ -70,45 +22,119 @@ class GiftPoseOtpInputField extends StatefulWidget {
 
 class _GiftPoseOtpInputFieldState extends State<GiftPoseOtpInputField> {
   late TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _controller = widget.controller ?? TextEditingController();
+    _controller.addListener(_handleTextChange);
+  }
+
+  void _handleTextChange() {
+    setState(() {});
+    widget.onChanged?.call(_controller.text);
+    if (_controller.text.length == widget.length) {
+      widget.onCompleted?.call(_controller.text);
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller.removeListener(_handleTextChange);
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
+    _focusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final currentText = _controller.text;
+    final hasFocus = _focusNode.hasFocus;
+
     return GestureDetector(
-      onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
+      onTap: () {
+        if (!_focusNode.hasFocus) {
+          _focusNode.requestFocus();
+        }
+      },
       child: Stack(
         alignment: Alignment.center,
         children: [
-          GiftPoseOtpField(
-            length: widget.length,
-            value: _controller.text,
-            backgroundColor: widget.backgroundColor,
-            dotColor: Theme.of(context).textTheme.bodyLarge?.color,
-            emptyDotColor: Theme.of(context).textTheme.bodyMedium?.color,
-          ),
+          // Hidden TextField
           Opacity(
             opacity: 0.0,
-            child: TextField(
-              controller: _controller,
-              maxLength: widget.length,
-              keyboardType: TextInputType.number,
-              onChanged: (value) {
-                setState(() {});
-                widget.onChanged?.call(value);
-              },
-              autofocus: false,
+            child: SizedBox(
+              width: double.infinity,
+              height: 64.h,
+              child: TextField(
+                controller: _controller,
+                focusNode: _focusNode,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(widget.length),
+                ],
+                autofocus: true,
+                showCursor: false,
+              ),
             ),
+          ),
+
+          // 5 Individual Boxes matching iPhone 16 Pro - 37.png
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(widget.length, (index) {
+              final isFilled = index < currentText.length;
+              final isFocused = hasFocus &&
+                  (index == currentText.length ||
+                      (index == widget.length - 1 &&
+                          currentText.length == widget.length));
+
+              final char = isFilled ? currentText[index] : '';
+
+              Color borderColor;
+              double borderWidth;
+
+              if (isFocused) {
+                borderColor = isDark ? Colors.white : Colors.black;
+                borderWidth = 1.4;
+              } else if (isFilled) {
+                borderColor = isDark ? Colors.white70 : const Color(0xFF1F2937);
+                borderWidth = 1.2;
+              } else {
+                borderColor = isDark
+                    ? const Color(0xFF374151)
+                    : const Color(0xFFE5E7EB);
+                borderWidth = 1.2;
+              }
+
+              return Container(
+                width: 58.w,
+                height: 64.h,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(
+                    color: borderColor,
+                    width: borderWidth,
+                  ),
+                ),
+                child: Text(
+                  char,
+                  style: TextStyle(
+                    fontFamily: 'Urbanist',
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : const Color(0xFF111827),
+                  ),
+                ),
+              );
+            }),
           ),
         ],
       ),

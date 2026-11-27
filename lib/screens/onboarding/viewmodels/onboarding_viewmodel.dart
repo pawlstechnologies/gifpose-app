@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:client_information/client_information.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
-import 'package:giftpose/app.dart';
 import 'package:giftpose/screens/main_view/viewmodels/base_viewmodel.dart';
 import 'package:giftpose/screens/onboarding/models/register_location_request.dart';
 import 'package:giftpose/screens/onboarding/models/register_location_response.dart';
@@ -125,13 +124,22 @@ final DatabaseService databaseService = serviceLocator<DatabaseService>();
  
 
       if (registerLocationResponse.data?.status == true) {
-
-        Navigator.pushNamed(context, AppRoutes.dashboard);
-              await databaseService.saveIsRegistered(true);
-        
+        await databaseService.saveIsRegistered(true);
+        if (isFromDashboard) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.notificationIntervalPage,
+            (route) => false,
+          );
+        }
       } else {
-          await databaseService.saveIsRegistered(false);
-        CustomToast.show(context: context, message: registerLocationResponse.data?.message ?? "Something went wrong");
+        await databaseService.saveIsRegistered(false);
+        CustomToast.show(
+          context: context,
+          message: registerLocationResponse.data?.message ?? "Something went wrong",
+        );
       }
     } catch (e) {
             Navigator.pop(context);
@@ -197,6 +205,58 @@ final DatabaseService databaseService = serviceLocator<DatabaseService>();
     } catch (e) {
       log('Error resolving deviceId: $e');
       deviceId ??= "dev_${DateTime.now().millisecondsSinceEpoch}";
+    }
+  }
+
+  String _selectedFrequency = 'instant';
+  String get selectedFrequency => _selectedFrequency;
+
+  void initFrequency() {
+    _selectedFrequency = databaseService.getNotificationFrequency();
+    notifyListeners();
+  }
+
+  void setSelectedFrequency(String val) {
+    _selectedFrequency = val;
+    notifyListeners();
+  }
+
+  Future<void> saveAndSubmitFrequency({
+    required BuildContext context,
+    required String frequency,
+    bool fromSettings = false,
+  }) async {
+    _selectedFrequency = frequency;
+    await databaseService.saveNotificationFrequency(frequency);
+    notifyListeners();
+
+    if (deviceId == null || deviceId!.isEmpty) {
+      await getDeviceId();
+    }
+
+    if (deviceId != null && deviceId!.isNotEmpty) {
+      try {
+        await onboardingRepo.updateNotificationFrequency(
+          deviceId: deviceId!,
+          frequency: frequency,
+        );
+      } catch (e) {
+        log("Error updating notification frequency: $e");
+      }
+    }
+
+    if (fromSettings) {
+      Navigator.pop(context);
+      CustomToast.show(
+        context: context,
+        message: "Notification frequency updated",
+      );
+    } else {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.dashboard,
+        (route) => false,
+      );
     }
   }
 }

@@ -1,61 +1,92 @@
 import 'package:flutter/material.dart';
-import 'package:giftpose/screens/authentication/viewmodel/authentication_viewmodel.dart';
-import 'package:giftpose/utils/localization_provider.dart';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:giftpose/app.dart';
-import 'package:giftpose/gen/assets.gen.dart';
+import 'package:giftpose/utils/localization_provider.dart';
 import 'package:giftpose/utils/router/app_routes.dart';
 import 'package:giftpose/utils/theme/giftpose_colors.dart';
-import 'package:giftpose/utils/theme/giftpose_text_style.dart';
-import 'package:giftpose/utils/theme/theme.dart';
 import 'package:giftpose/utils/widgets/Giftpose_basescafold.dart';
 import 'package:giftpose/utils/widgets/giftpose_button.dart';
-import 'package:giftpose/utils/widgets/giftpose_textfield.dart';
 import 'package:giftpose/utils/widgets/spacing.dart';
-import 'package:provider/provider.dart';
 
 class PasswordChangedScreen extends StatelessWidget {
   const PasswordChangedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-   return Consumer<AuthenticationViewModel>(
-          builder: (context, vm, child) {
-        return GiftPoseBaseScaffold(
-          showAppBar: false,
-          hasGradient: true,
-        
-          builder: (size) {
-            return Column(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF111827);
+    final secondaryTextColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+
+    return GiftPoseBaseScaffold(
+      showAppBar: false,
+      hasGradient: false,
+      includeHorizontalPadding: false,
+      includeVerticalPadding: false,
+      builder: (size) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24.w),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                 YMargin(400),
-              
-               
-                      Text("Password Changed".tr(context),
-                        style: GiftPoseTextStyle.heading1(fontWeight: FontWeight.w500),
-                      ),
-           Text("Your password has been updated successfully. Please log in with your new password.".tr(context),
-                        style: GiftPoseTextStyle.medium(fontWeight: FontWeight.w500, color: Theme.of(context).textTheme.bodyMedium!.color),
-                      ),
-                      YMargin(30),
-             GiftPoseButton(
-                  title: "Send Code".tr(context),
+                const Spacer(flex: 3),
+
+                // Title
+                Text(
+                  "Password Changed".tr(context),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Urbanist',
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w600,
+                    color: primaryTextColor,
+                  ),
+                ),
+
+                YMargin(14.h),
+
+                // Subtitle
+                Text(
+                  "Your password has been updated successfully.\nPlease log in with your new password."
+                      .tr(context),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Urbanist',
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w400,
+                    height: 1.45,
+                    color: secondaryTextColor,
+                  ),
+                ),
+
+                YMargin(36.h),
+
+                // Back to Login Button
+                GiftPoseButton(
+                  title: "Back to Login".tr(context),
+                  height: 52.h,
+                  borderRadius: 12.r,
+                  fontSize: 16.sp,
+                  backgroundColor: GiftPoseColors.primaryColor,
+                  textColor: Colors.white,
                   onTap: () {
                     HapticFeedback.heavyImpact();
-                   vm.forgotPassword();
-        
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      AppRoutes.siginInPage,
+                      (route) => false,
+                    );
                   },
                 ),
-                     YMargin(27),
 
-
-
+                const Spacer(flex: 4),
               ],
-            );
-          },
+            ),
+          ),
         );
-      }
+      },
     );
   }
 }

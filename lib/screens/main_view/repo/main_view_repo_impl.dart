@@ -181,7 +181,8 @@ class MainViewRepoImpl implements MainViewRepo {
       
       final response = await networkProvider.call(
         path: ApiRoutes.reportItem
-        .replaceAll('{Id}', id),
+            .replaceAll('{Id}', id)
+            .replaceAll('{id}', id),
         method: RequestMethod.post,
         body: payload,
        
@@ -454,6 +455,44 @@ try {
         print(errorMessage);
       }
       throw err.response?.data["message"] ?? errorMessage;
+    }
+  }
+
+  @override
+  Future<bool> markNotificationAsRead({required String notificationId}) async {
+    try {
+      await networkProvider.call(
+        path: ApiRoutes.markNotificationRead.replaceAll(
+          '{notificationId}',
+          notificationId,
+        ),
+        method: RequestMethod.patch,
+      );
+      return true;
+    } catch (err) {
+      if (kDebugMode) {
+        print("markNotificationAsRead error: $err");
+      }
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> markAllNotificationsAsRead({required String deviceId}) async {
+    try {
+      await networkProvider.call(
+        path: ApiRoutes.markAllNotificationsRead.replaceAll(
+          '{deviceId}',
+          deviceId,
+        ),
+        method: RequestMethod.patch,
+      );
+      return true;
+    } catch (err) {
+      if (kDebugMode) {
+        print("markAllNotificationsAsRead error: $err");
+      }
+      return false;
     }
   }
 

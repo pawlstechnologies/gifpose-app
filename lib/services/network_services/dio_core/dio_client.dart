@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:giftpose/services/network_services/dio_core/dio_error.dart';
 import 'package:giftpose/services/network_services/dio_core/dio_intercepter.dart';
 import 'package:giftpose/services/secure_storage/secure_storage.dart';
+import 'package:giftpose/utils/constants/api_routes.dart';
 import 'package:giftpose/utils/constants/storage_keys.dart';
 import 'package:giftpose/utils/locator.dart';
 
@@ -11,7 +12,7 @@ import 'package:giftpose/utils/locator.dart';
 class NetworkProvider{
   Dio _getDioInstance(){
     var dio = Dio(BaseOptions(
-      baseUrl: "https://api.giftpose.com/api/",
+      baseUrl: ApiRoutes.baseUrl,
       connectTimeout:const Duration(seconds: 60),
       receiveTimeout:const Duration(seconds: 60),
     ));

@@ -18,8 +18,12 @@ class AnalyseImageResponse {
     });
 
     factory AnalyseImageResponse.fromJson(Map<String, dynamic> json) => AnalyseImageResponse(
-        message: json["message"],
-        data: Data.fromJson(json["data"]),
+        message: json["message"]?.toString() ?? "",
+        data: Data.fromJson(
+            json["data"] is Map
+                ? Map<String, dynamic>.from(json["data"])
+                : <String, dynamic>{},
+        ),
     );
 
     Map<String, dynamic> toJson() => {
@@ -43,13 +47,28 @@ class Data {
         required this.images,
     });
 
-    factory Data.fromJson(Map<String, dynamic> json) => Data(
-        name: json["name"],
-        description: json["description"],
-        category: Category.fromJson(json["category"]),
-        suggestedCategory: json["suggestedCategory"],
-        images: List<String>.from(json["images"].map((x) => x)),
-    );
+    factory Data.fromJson(Map<String, dynamic> json) {
+        final rawCat = json["category"] is Map
+            ? Map<String, dynamic>.from(json["category"])
+            : (json["suggestedCategory"] is Map
+                ? Map<String, dynamic>.from(json["suggestedCategory"])
+                : <String, dynamic>{
+                    "_id": "",
+                    "name": "General",
+                    "slug": "general",
+                    "status": "Active",
+                    "subcategories": [],
+                });
+        return Data(
+            name: json["name"]?.toString() ?? "",
+            description: json["description"]?.toString() ?? "",
+            category: Category.fromJson(rawCat),
+            suggestedCategory: json["suggestedCategory"],
+            images: json["images"] is List
+                ? List<String>.from(json["images"].map((x) => x.toString()))
+                : <String>[],
+        );
+    }
 
     Map<String, dynamic> toJson() => {
         "name": name,
@@ -78,12 +97,18 @@ class Subcategory {
     });
 
     factory Subcategory.fromJson(Map<String, dynamic> json) => Subcategory(
-        id: json["_id"],
-        name: json["name"],
-        categoryId: json["categoryId"],
-        status: json["status"],
-        slug: json["slug"],
-        contents: List<Category>.from(json["contents"].map((x) => Category.fromJson(x))),
+        id: json["_id"]?.toString() ?? "",
+        name: json["name"]?.toString() ?? "",
+        categoryId: json["categoryId"]?.toString() ?? "",
+        status: json["status"]?.toString() ?? "Active",
+        slug: json["slug"]?.toString() ?? "",
+        contents: json["contents"] is List
+            ? List<Category>.from(
+                json["contents"].map(
+                    (x) => Category.fromJson(Map<String, dynamic>.from(x)),
+                ),
+              )
+            : <Category>[],
     );
 
     Map<String, dynamic> toJson() => {
@@ -114,12 +139,18 @@ class Category {
     });
 
     factory Category.fromJson(Map<String, dynamic> json) => Category(
-        id: json["_id"],
-        name: json["name"],
-        slug: json["slug"],
-        status: json["status"],
-        subcategories: json["subcategories"] == null ? [] : List<Subcategory>.from(json["subcategories"]!.map((x) => Subcategory.fromJson(x))),
-        subcategoryId: json["subcategoryId"],
+        id: json["_id"]?.toString() ?? "",
+        name: json["name"]?.toString() ?? "",
+        slug: json["slug"]?.toString() ?? "",
+        status: json["status"]?.toString() ?? "Active",
+        subcategories: json["subcategories"] is List
+            ? List<Subcategory>.from(
+                json["subcategories"]!.map(
+                    (x) => Subcategory.fromJson(Map<String, dynamic>.from(x)),
+                ),
+              )
+            : <Subcategory>[],
+        subcategoryId: json["subcategoryId"]?.toString(),
     );
 
     Map<String, dynamic> toJson() => {

@@ -9,21 +9,41 @@ ResendOtpResponse resendOtpResponseFromJson(String str) => ResendOtpResponse.fro
 String resendOtpResponseToJson(ResendOtpResponse data) => json.encode(data.toJson());
 
 class ResendOtpResponse {
-  String status;
-    String message;
+  bool status;
+  String message;
 
-    ResendOtpResponse({
-        required this.message,
-        required this.status,
-    });
+  ResendOtpResponse({
+      required this.message,
+      required this.status,
+  });
 
-    factory ResendOtpResponse.fromJson(Map<String, dynamic> json) => ResendOtpResponse(
-        message: json["message"],
-        status: json["status"],
-    );
+  factory ResendOtpResponse.fromJson(dynamic source) {
+      Map<String, dynamic> json;
+      if (source is String) {
+          try {
+              json = jsonDecode(source) as Map<String, dynamic>;
+          } catch (_) {
+              json = {};
+          }
+      } else if (source is Map) {
+          json = Map<String, dynamic>.from(source);
+      } else {
+          json = {};
+      }
 
-    Map<String, dynamic> toJson() => {
-        "message": message,
-        "status": status,
-    };
+      final rawStatus = json["status"];
+      final bool isSuccess = rawStatus is bool
+          ? rawStatus
+          : (rawStatus == 200 || rawStatus == "200" || rawStatus == "success" || json["statusCode"] == 200);
+
+      return ResendOtpResponse(
+          message: json["message"]?.toString() ?? "",
+          status: isSuccess,
+      );
+  }
+
+  Map<String, dynamic> toJson() => {
+      "message": message,
+      "status": status,
+  };
 }

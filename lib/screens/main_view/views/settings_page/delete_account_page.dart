@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:giftpose/screens/main_view/viewmodels/dashboard_viewmodel.dart';
 import 'package:giftpose/utils/localization_provider.dart';
-import 'package:giftpose/utils/theme/giftpose_colors.dart';
 import 'package:giftpose/utils/theme/giftpose_text_style.dart';
 import 'package:giftpose/utils/widgets/Giftpose_basescafold.dart';
 import 'package:giftpose/utils/widgets/giftpose_button.dart';
@@ -50,50 +49,63 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     );
   }
 
-  /// State 1: Delete Account Form View
+  /// State 1: Delete Account Form View (iPhone 16 Pro - 243.png)
   Widget _buildDeleteFormView(
     BuildContext context,
     DashboardViewmodel vm,
     bool isDark,
   ) {
-    final String displayName = vm.currentUser?.user?.fullname ??
-        vm.currentUser?.user?.username ??
-        "Customer";
+    final textColor = isDark ? Colors.white : const Color(0xFF111827);
+    final subTextColor =
+        isDark ? const Color(0xFFA1A2AE) : const Color(0xFF4B5563);
+    final surfaceColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE5E7EB);
+
+    final rawName = (vm.currentUser?.user?.fullname.trim().isNotEmpty ?? false)
+        ? vm.currentUser!.user!.fullname.trim()
+        : ((vm.currentUser?.user?.username.trim().isNotEmpty ?? false)
+            ? vm.currentUser!.user!.username.trim()
+            : "John");
+    final firstName = rawName.split(RegExp(r'\s+')).first;
 
     return Column(
       children: [
+        const YMargin(8),
         // App Bar Header
         SizedBox(
-          height: 56.h,
-          child: Stack(
+          height: 44.h,
+          child: Row(
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: InkWell(
-                  onTap: () {
-                    HapticFeedback.heavyImpact();
-                    Navigator.pop(context);
-                  },
-                  child: Padding(
-                    padding: EdgeInsets.all(8.r),
-                    child: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 20.r,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    ),
+              InkWell(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.pop(context);
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.centerLeft,
+                  child: Icon(
+                    Icons.chevron_left,
+                    size: 28,
+                    color: textColor,
                   ),
                 ),
               ),
-              Center(
+              Expanded(
                 child: Text(
                   "Delete Account".tr(context),
-                  style: GiftPoseTextStyle.heading1(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  textAlign: TextAlign.center,
+                  style: GiftPoseTextStyle.normal(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w500,
+                    color: textColor,
                   ),
                 ),
               ),
+              const SizedBox(width: 36),
             ],
           ),
         ),
@@ -104,46 +116,52 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                YMargin(12.h),
+                YMargin(14.h),
 
                 // Headline
                 Text(
                   "We're sorry to see you go.".tr(context),
-                  style: GiftPoseTextStyle.heading1(
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  style: GiftPoseTextStyle.large(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
                   ),
                 ),
                 YMargin(6.h),
                 Text(
-                  "Before we proceed, please be aware of the following:".tr(context),
+                  "Before we proceed, please be aware of the following:"
+                      .tr(context),
                   style: GiftPoseTextStyle.small(
-                    fontSize: 14.sp,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w400,
+                    color: subTextColor,
                   ),
                 ),
 
                 YMargin(20.h),
                 Text(
-                  "Hi $displayName,".tr(context),
+                  "${'Hi'.tr(context)} $firstName,",
                   style: GiftPoseTextStyle.medium(
-                    fontSize: 16.sp,
+                    fontSize: 15.sp,
                     fontWeight: FontWeight.w500,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                    color: textColor,
                   ),
                 ),
 
-                YMargin(16.h),
+                YMargin(18.h),
 
                 // Warning Card Container
                 Container(
-                  padding: EdgeInsets.all(16.r),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 18.h,
+                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(16.r),
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(14.r),
                     border: Border.all(
-                      color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                      color: borderColor,
+                      width: 1,
                     ),
                   ),
                   child: Column(
@@ -153,18 +171,20 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            Icons.warning_amber_rounded,
+                            Icons.warning_rounded,
                             color: const Color(0xFFC62828),
-                            size: 24.r,
+                            size: 22.r,
                           ),
                           XMargin(12.w),
                           Expanded(
                             child: Text(
-                              "You cannot reuse your email or phone number for a new account.".tr(context),
+                              "You cannot reuse your email or phone number for a new account."
+                                  .tr(context),
                               style: GiftPoseTextStyle.small(
-                                fontSize: 13.sp,
-                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                              ),
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w400,
+                                color: textColor,
+                              ).copyWith(height: 1.4),
                             ),
                           ),
                         ],
@@ -174,7 +194,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         child: Divider(
                           height: 1,
-                          color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+                          color: borderColor,
                         ),
                       ),
 
@@ -183,18 +203,20 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            Icons.disabled_by_default_rounded,
+                            Icons.delete_forever_rounded,
                             color: const Color(0xFFC62828),
-                            size: 24.r,
+                            size: 22.r,
                           ),
                           XMargin(12.w),
                           Expanded(
                             child: Text(
-                              "Account deletion is permanent, and we cannot reactivate your account or recover data once it's deleted.".tr(context),
+                              "Account deletion is permanent, and we cannot reactivate your account or recover data once it's deleted."
+                                  .tr(context),
                               style: GiftPoseTextStyle.small(
-                                fontSize: 13.sp,
-                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                              ),
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w400,
+                                color: textColor,
+                              ).copyWith(height: 1.4),
                             ),
                           ),
                         ],
@@ -204,7 +226,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         child: Divider(
                           height: 1,
-                          color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+                          color: borderColor,
                         ),
                       ),
 
@@ -215,23 +237,33 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                           Icon(
                             Icons.access_time_filled_rounded,
                             color: const Color(0xFFE6A100),
-                            size: 24.r,
+                            size: 22.r,
                           ),
                           XMargin(12.w),
                           Expanded(
                             child: RichText(
                               text: TextSpan(
                                 style: GiftPoseTextStyle.small(
-                                  fontSize: 13.sp,
-                                  color: Theme.of(context).textTheme.bodyMedium?.color,
-                                ),
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w400,
+                                  color: textColor,
+                                ).copyWith(height: 1.4),
                                 children: [
-                                  TextSpan(text: "Your request will be placed on hold for ".tr(context)),
+                                  TextSpan(
+                                    text:
+                                        "Your request will be placed on hold for "
+                                            .tr(context),
+                                  ),
                                   TextSpan(
                                     text: "14 days".tr(context),
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                  TextSpan(text: ", in case you changed your mind.".tr(context)),
+                                  TextSpan(
+                                    text: ", in case you changed your mind."
+                                        .tr(context),
+                                  ),
                                 ],
                               ),
                             ),
@@ -247,28 +279,30 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                 // Feedback Section Title
                 Text(
                   "Feedback".tr(context),
-                  style: GiftPoseTextStyle.heading1(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  style: GiftPoseTextStyle.normal(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
                   ),
                 ),
                 YMargin(6.h),
                 Text(
-                  "We appreciate any feedback you're willing to share about your decision, as it helps us improve.".tr(context),
+                  "We appreciate any feedback you're willing to share about your decision, as it helps us improve."
+                      .tr(context),
                   style: GiftPoseTextStyle.small(
                     fontSize: 13.sp,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                  ),
+                    fontWeight: FontWeight.w400,
+                    color: subTextColor,
+                  ).copyWith(height: 1.4),
                 ),
 
                 YMargin(16.h),
                 Text(
                   "Kindly provide your feedback here:".tr(context),
                   style: GiftPoseTextStyle.small(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w500,
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
+                    color: textColor,
                   ),
                 ),
 
@@ -276,25 +310,29 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
 
                 // Multiline Input Field
                 Container(
+                  height: 112.h,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(12.r),
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                      color: borderColor,
+                      width: 1,
                     ),
                   ),
                   child: TextField(
                     controller: _feedbackController,
                     maxLines: 4,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    style: GiftPoseTextStyle.small(
+                      fontSize: 13.5.sp,
+                      color: textColor,
                     ),
                     decoration: InputDecoration(
                       hintText: "Your thoughts...".tr(context),
-                      hintStyle: TextStyle(
-                        fontSize: 14.sp,
-                        color: Colors.grey.shade400,
+                      hintStyle: GiftPoseTextStyle.small(
+                        fontSize: 13.5.sp,
+                        color: isDark
+                            ? const Color(0xFFA1A2AE)
+                            : const Color(0xFF9CA3AF),
                       ),
                       contentPadding: EdgeInsets.all(14.r),
                       border: InputBorder.none,
@@ -308,26 +346,32 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                   "Best Regards,".tr(context),
                   style: GiftPoseTextStyle.small(
                     fontSize: 13.sp,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    fontWeight: FontWeight.w400,
+                    color: subTextColor,
                   ),
                 ),
+                const YMargin(2),
                 Text(
                   "GiftPose Support Team".tr(context),
                   style: GiftPoseTextStyle.small(
                     fontSize: 13.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
                   ),
                 ),
 
-                YMargin(28.h),
+                YMargin(26.h),
 
-                // Action Buttons
+                // Submit Button
                 GiftPoseButton(
                   title: "Submit".tr(context),
+                  borderRadius: 10.r,
+                  height: 48.h,
                   onTap: () {
                     HapticFeedback.heavyImpact();
-                    vm.requestAccountDeletion(feedback: _feedbackController.text);
+                    vm.requestAccountDeletion(
+                      feedback: _feedbackController.text,
+                    );
                     setState(() {
                       _isSubmitted = true;
                     });
@@ -336,26 +380,31 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
 
                 YMargin(12.h),
 
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: Size(double.infinity, 50.h),
-                    side: BorderSide(
-                      color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+                // Cancel Button matching iPhone 16 Pro - 243.png
+                SizedBox(
+                  width: double.infinity,
+                  height: 48.h,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: borderColor,
+                        width: 1,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(32.r),
-                    ),
-                  ),
-                  onPressed: () {
-                    HapticFeedback.heavyImpact();
-                    Navigator.pop(context);
-                  },
-                  child: Text(
-                    "Cancel".tr(context),
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.pop(context);
+                    },
+                    child: Text(
+                      "Cancel".tr(context),
+                      style: GiftPoseTextStyle.normal(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w500,
+                        color: textColor,
+                      ),
                     ),
                   ),
                 ),
@@ -369,65 +418,80 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     );
   }
 
-  /// State 2: Request Received View
+  /// State 2: Request Received View (iPhone 16 Pro - 244.png)
   Widget _buildRequestReceivedView(
     BuildContext context,
     DashboardViewmodel vm,
     bool isDark,
   ) {
+    final textColor = isDark ? Colors.white : const Color(0xFF111827);
+    final subTextColor =
+        isDark ? const Color(0xFFA1A2AE) : const Color(0xFF6B7280);
+
     return Column(
       children: [
         Expanded(
           child: Center(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Circle Checkmark Icon
+                  // Soft Pale Yellow-Green Circle Checkmark Icon
                   Container(
-                    width: 72.r,
-                    height: 72.r,
+                    width: 68.r,
+                    height: 68.r,
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF333010) : const Color(0xFFFFF9C4),
+                      color: isDark
+                          ? const Color(0xFF2D2E18)
+                          : const Color(0xFFF7F6BE),
                       shape: BoxShape.circle,
                     ),
                     child: Center(
                       child: Icon(
                         Icons.check_rounded,
-                        color: const Color(0xFF7CB342),
-                        size: 38.r,
+                        color: isDark
+                            ? const Color(0xFFA3B83B)
+                            : const Color(0xFF7B8B28),
+                        size: 30.r,
                       ),
                     ),
                   ),
 
-                  YMargin(24.h),
+                  YMargin(22.h),
 
                   Text(
                     "Request Recieved".tr(context),
-                    style: GiftPoseTextStyle.heading1(
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    ),
-                  ),
-
-                  YMargin(12.h),
-
-                  Text(
-                    "Your request has been received. Please allow for 14 days for the completion of your request.".tr(context),
                     textAlign: TextAlign.center,
-                    style: GiftPoseTextStyle.small(
-                      fontSize: 14.sp,
-                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-  
+                    style: GiftPoseTextStyle.large(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
                     ),
                   ),
 
-                  YMargin(32.h),
+                  YMargin(10.h),
+
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w),
+                    child: Text(
+                      "Your request has been received. Please allow for 14 days for the completion of your request."
+                          .tr(context),
+                      textAlign: TextAlign.center,
+                      style: GiftPoseTextStyle.small(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w400,
+                        color: subTextColor,
+                      ).copyWith(height: 1.45),
+                    ),
+                  ),
+
+                  YMargin(28.h),
 
                   GiftPoseButton(
                     title: "Done".tr(context),
+                    borderRadius: 10.r,
+                    height: 48.h,
                     onTap: () {
                       HapticFeedback.heavyImpact();
                       Navigator.pop(context);

@@ -257,6 +257,28 @@ class DashboardViewmodel extends BaseViewmodel {
     return isSubActive || isDevicePremium || hasActiveSubscriptionList;
   }
 
+  String get currentSubscriptionStatus {
+    if (_isSubscriptionCancelled) return "canceled";
+
+    final currentStatus =
+        currentSubscriptionResponse?.data?.status?.trim().toLowerCase();
+    if (currentStatus != null && currentStatus.isNotEmpty) {
+      return currentStatus;
+    }
+
+    final listStatus =
+        subscriptionListResponse?.data?.firstOrNull?.status?.trim().toLowerCase();
+    if (listStatus != null && listStatus.isNotEmpty) {
+      return listStatus;
+    }
+
+    if (isSubscribed) {
+      return "active";
+    }
+
+    return "inactive";
+  }
+
   String _currentSubscriptionPlan = "monthly";
   String get currentSubscriptionPlan => _currentSubscriptionPlan;
   set currentSubscriptionPlan(String val) {
@@ -444,14 +466,23 @@ class DashboardViewmodel extends BaseViewmodel {
   bool get isDark => _isDark;
 
   bool get isDarkMode {
-    final theme = AdaptiveTheme.of(navigatorKey.currentContext!);
-    return theme.mode == AdaptiveThemeMode.dark;
+    try {
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null) {
+        final theme = AdaptiveTheme.of(ctx);
+        if (theme.mode == AdaptiveThemeMode.dark) return true;
+        if (theme.mode == AdaptiveThemeMode.light) return false;
+        return MediaQuery.platformBrightnessOf(ctx) == Brightness.dark;
+      }
+    } catch (_) {}
+    return false;
   }
 
   void toggleTheme(BuildContext context) {
     final theme = AdaptiveTheme.of(context);
+    final currentlyDark = isDarkMode;
 
-    if (_isDark) {
+    if (currentlyDark) {
       theme.setLight();
       _isDark = false;
     } else {
@@ -866,47 +897,56 @@ class DashboardViewmodel extends BaseViewmodel {
     notifyListeners();
   }
 
-  Future<void> hideItem({required String id, required String deviceID}) async {
+  Future<bool> hideItem({
+    required String id,
+    required String deviceID,
+    BuildContext? context,
+  }) async {
     try {
+      if (context != null) {
+        LoaderPage.show(context);
+      }
       hideItemResponse = NetworkDataResponse.loading("");
 
       final response = await mainViewRepo.hideItem(
-        hideItemRequest: HideItemRequest(deviceId: deviceID ?? ""),
+        hideItemRequest: HideItemRequest(deviceId: deviceID),
         id: id,
       );
 
-      hideItemResponse = NetworkDataResponse.completed(response);
+      hideItemResponse = NetworkDataResponse.completed(
+        response,
+        message: response.message ?? "",
+      );
 
-      if (hideItemResponse.message.toString() == "Item hidden successfully") {
-        CustomToast.show(
-          context: navigatorKey.currentContext!,
-          message: response.message ?? "",
-        );
+      LoaderPage.dismiss();
 
-        Navigator.of(
-          navigatorKey.currentContext!,
-          rootNavigator: true,
-        ).pop(); // Dismiss dialog
-        Navigator.of(
-          navigatorKey.currentContext!,
-          rootNavigator: true,
-        ).pop(); // Dismiss dialog
+      final isSuccess = response.status == true ||
+          (response.message != null &&
+              response.message!.toLowerCase().contains("success"));
 
+      if (isSuccess) {
         fetchItemsNearMe(isLoadMore: false);
+        return true;
       } else {
-        if (navigatorKey.currentContext!.mounted) {
-          Navigator.of(
-            navigatorKey.currentContext!,
-            rootNavigator: true,
-          ).pop(); // Dismiss dialog
+        final ctx = context ?? navigatorKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          CustomToast.show(
+            context: ctx,
+            message: response.message?.isNotEmpty == true
+                ? response.message!
+                : "Unable to hide item",
+          );
         }
-        CustomToast.show(
-          context: navigatorKey.currentContext!,
-          message: response.message ?? "",
-        );
+        return false;
       }
     } catch (e) {
+      LoaderPage.dismiss();
       hideItemResponse = NetworkDataResponse.error(e.toString());
+      final ctx = context ?? navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        CustomToast.show(context: ctx, message: e.toString());
+      }
+      return false;
     }
   }
 
@@ -951,6 +991,7 @@ class DashboardViewmodel extends BaseViewmodel {
         );
 
         fetchItemsNearMe(isLoadMore: false);
+        fetchNotification();
       } else {
         CustomToast.show(
           context: navigatorKey.currentContext!,
@@ -981,7 +1022,7 @@ class DashboardViewmodel extends BaseViewmodel {
     notifyListeners();
   }
 
-  Future<void> reportListing({
+  Future<bool> reportListing({
     required BuildContext context,
     required String id,
     required String reason,
@@ -1000,30 +1041,38 @@ class DashboardViewmodel extends BaseViewmodel {
         id: id,
       );
 
-      reportListingResponse = NetworkDataResponse.completed(response);
+      reportListingResponse = NetworkDataResponse.completed(
+        response,
+        message: response.message ?? "",
+      );
 
-      if (navigatorKey.currentContext!.mounted) {
-        Navigator.of(
-          navigatorKey.currentContext!,
-          rootNavigator: true,
-        ).pop(); // Dismiss dialog
-      }
+      LoaderPage.dismiss();
 
-      if (response.status == true) {
-        Navigator.pushNamed(context, AppRoutes.dashboard);
+      final isSuccess = response.status == true ||
+          (response.message.toLowerCase().contains("success"));
 
-        CustomToast.show(context: context, message: "Success");
+      if (isSuccess) {
+        fetchItemsNearMe(isLoadMore: false);
+        return true;
       } else {
-        final errorMessage = "Something went wrong";
-        CustomToast.show(context: context, message: errorMessage);
+        if (context.mounted) {
+          CustomToast.show(
+            context: context,
+            message: response.message.isNotEmpty
+                ? response.message
+                : "Failed to report item",
+          );
+        }
+        return false;
       }
     } catch (e) {
+      LoaderPage.dismiss();
       reportListingResponse = NetworkDataResponse.error(e.toString());
 
       if (context.mounted) {
-        Navigator.pop(context);
         CustomToast.show(context: context, message: e.toString());
       }
+      return false;
     }
   }
 
@@ -1127,6 +1176,12 @@ class DashboardViewmodel extends BaseViewmodel {
       builder: (context) => const PremiumFeaturesModal(),
     );
     return false;
+  }
+
+  void clearAllKeywords() {
+    _selectedKeywords.clear();
+    notifyListeners();
+    scheduleAlertListSync();
   }
 
   List<String> _selectedCategory = [];
@@ -1436,10 +1491,7 @@ class DashboardViewmodel extends BaseViewmodel {
       print("🟢 STEP 2: API RESPONSE RECEIVED");
       print("👉 Full response: $response");
 
-      createPaymentIntentResponse = NetworkDataResponse.completed(response);
-
-      final clientSecret =
-          createPaymentIntentResponse.data?.data.clientSecret ?? "";
+      final clientSecret = response?.data.clientSecret ?? "";
 
       print("🟢 STEP 3: CLIENT SECRET");
       print("👉 $clientSecret");
@@ -1463,10 +1515,10 @@ class DashboardViewmodel extends BaseViewmodel {
           paymentSheetParameters: SetupPaymentSheetParameters(
             paymentIntentClientSecret: clientSecret,
             merchantDisplayName: 'GiftPose',
-
-            // 👇 Add this for Android
+            allowsDelayedPaymentMethods: true,
+            style: ThemeMode.system,
             googlePay: const PaymentSheetGooglePay(
-              merchantCountryCode: 'NG',
+              merchantCountryCode: 'GB',
               testEnv: false,
             ),
           ),
@@ -1474,7 +1526,7 @@ class DashboardViewmodel extends BaseViewmodel {
 
         print("🟢 STEP 5: PAYMENT SHEET INITIALIZED");
       } on StripeException catch (e) {
-        print("🔴 StripeException during initPaymentSheet");
+        print("🔴 StripeException during initPaymentSheet: ${e.error.localizedMessage}");
         createPaymentIntentResponse = NetworkDataResponse.error(
           e.error.localizedMessage ?? e.toString(),
         );
@@ -1509,27 +1561,19 @@ class DashboardViewmodel extends BaseViewmodel {
           );
         }
       } on StripeException catch (e) {
-        print("🔴 StripeException during presentPaymentSheet");
-        if (e.error.code == FailureCode.Canceled) {
-          print("User canceled payment - updating subscription status to active");
-          createPaymentIntentResponse = NetworkDataResponse.idle();
-          await updateSubscriptionStatus(status: "active");
-        } else {
-          createPaymentIntentResponse = NetworkDataResponse.error(
-            e.error.localizedMessage ?? e.toString(),
-          );
-          await updateSubscriptionStatus(status: "active");
+        print("🔴 StripeException during presentPaymentSheet: ${e.error.code} - ${e.error.localizedMessage}");
+        createPaymentIntentResponse = NetworkDataResponse.idle();
+        if (e.error.code != FailureCode.Canceled) {
           CustomToast.show(
             context: navigatorKey.currentContext!,
-            message: e.error.localizedMessage ?? "Payment failed.",
+            message: e.error.localizedMessage ?? "Payment was not completed.",
           );
         }
       } catch (e, s) {
         print("🔴 ERROR DURING presentPaymentSheet");
         print(e);
         print(s);
-        createPaymentIntentResponse = NetworkDataResponse.error(e.toString());
-        await updateSubscriptionStatus(status: "active");
+        createPaymentIntentResponse = NetworkDataResponse.idle();
         CustomToast.show(
           context: navigatorKey.currentContext!,
           message: "An unexpected error occurred during payment.",
@@ -1823,20 +1867,66 @@ class DashboardViewmodel extends BaseViewmodel {
       String? deviceIdFromDb = await secureStorageService.read(
         key: StorageKeys.deviceId,
       );
-      fetchNotificationResponse = NetworkDataResponse.loading("");
-      // await LoaderPage.show(navigatorKey.currentContext!);
+      if ((deviceIdFromDb == null || deviceIdFromDb.isEmpty) &&
+          (deviceId == null || deviceId!.isEmpty)) {
+        await getDeviceId();
+      }
+      final resolvedDeviceId =
+          deviceIdFromDb ??
+          deviceId ??
+          _currentUser?.user?.deviceId ??
+          "";
+      if (resolvedDeviceId.isEmpty) return;
+
+      final previousData = _fetchNotificationResponse.data;
+      if (previousData == null) {
+        fetchNotificationResponse = NetworkDataResponse.loading("");
+      }
 
       final response = await mainViewRepo.fetchNotification(
-        deviceID: deviceIdFromDb ?? deviceId ?? "",
+        deviceID: resolvedDeviceId,
       );
-
-      // if (navigatorKey.currentContext!.mounted) {
-      //   Navigator.of(navigatorKey.currentContext!, rootNavigator: true).pop(); // Dismiss dialog
-      // }
 
       fetchNotificationResponse = NetworkDataResponse.completed(response);
     } catch (e) {
-      fetchNotificationResponse = NetworkDataResponse.error(e.toString());
+      if (_fetchNotificationResponse.data == null) {
+        fetchNotificationResponse = NetworkDataResponse.error(e.toString());
+      }
     }
+  }
+
+  Future<void> markNotificationRead(String notificationId) async {
+    if (notificationId.isEmpty) return;
+    final data = _fetchNotificationResponse.data?.data;
+    if (data != null) {
+      final idx = data.notifications.indexWhere((n) => n.id == notificationId);
+      if (idx != -1 && !data.notifications[idx].read) {
+        data.notifications[idx].read = true;
+        if (data.unreadCount > 0) {
+          data.unreadCount = data.unreadCount - 1;
+        }
+        notifyListeners();
+      }
+    }
+    await mainViewRepo.markNotificationAsRead(notificationId: notificationId);
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    String? deviceIdFromDb = await secureStorageService.read(
+      key: StorageKeys.deviceId,
+    );
+    final resolvedDeviceId =
+        deviceIdFromDb ?? deviceId ?? _currentUser?.user?.deviceId ?? "";
+    if (resolvedDeviceId.isEmpty) return;
+
+    final data = _fetchNotificationResponse.data?.data;
+    if (data != null) {
+      for (final n in data.notifications) {
+        n.read = true;
+      }
+      data.unreadCount = 0;
+      notifyListeners();
+    }
+    await mainViewRepo.markAllNotificationsAsRead(deviceId: resolvedDeviceId);
   }
 }

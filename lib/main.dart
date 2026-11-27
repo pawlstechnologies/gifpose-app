@@ -7,7 +7,10 @@ import 'package:giftpose/app.dart';
 import 'package:giftpose/firebase_options.dart';
 import 'package:giftpose/services/database/database_service.dart';
 import 'package:giftpose/services/notification_services/local_notification_services.dart';
+import 'package:giftpose/services/notification_services/notification_navigation_handler.dart';
+import 'package:giftpose/screens/main_view/viewmodels/dashboard_viewmodel.dart';
 import 'package:giftpose/utils/locator.dart';
+import 'package:provider/provider.dart';
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
@@ -51,17 +54,25 @@ final GoogleMapsFlutterPlatform mapsImplementation =
   // Listen for Foreground Messages
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
     LocalNotificationService.displayNotification(message);
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      try {
+        ctx.read<DashboardViewmodel>().fetchNotification();
+      } catch (_) {}
+    }
   });
 
   // Handle message when app is opened from background state via notification tap
   FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
     debugPrint("Notification clicked from background: ${message.messageId}");
+    NotificationNavigationHandler.handleNotificationTap(message);
   });
 
   // Handle message when app is opened from terminated state via notification tap
   FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? message) {
     if (message != null) {
       debugPrint("Notification clicked from terminated state: ${message.messageId}");
+      NotificationNavigationHandler.handleNotificationTap(message);
     }
   });
 

@@ -284,13 +284,23 @@ createAccountResponse = NetworkDataResponse.error(e.toString());
   }
 
   Future<void> forgotPassword() async {
+    final email = emailCtrl.text.trim();
+    if (email.isEmpty) {
+      CustomToast.show(
+        context: navigatorKey.currentContext!,
+        message: "Please enter your email address",
+      );
+      return;
+    }
+
     try {
       forgotPasswordResponse = NetworkDataResponse.loading("");
       LoaderPage.show(navigatorKey.currentContext!);
 
-      final response = await authenticationRepo.forgotPassword(forgotPasswordRequest: ForgotPasswordRequest(email: emailCtrl.text.trim()));
+      final response = await authenticationRepo.forgotPassword(
+        forgotPasswordRequest: ForgotPasswordRequest(email: email),
+      );
 
-     
       forgotPasswordResponse = NetworkDataResponse.completed(response);
 
       Navigator.pop(navigatorKey.currentContext!);

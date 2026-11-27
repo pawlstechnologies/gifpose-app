@@ -2,11 +2,8 @@ import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 
 import 'package:dio/dio.dart';
-import 'package:giftpose/screens/onboarding/models/fetch_itemsnearme_response.dart';
-import 'package:giftpose/screens/onboarding/models/fetchitems_byid_response.dart';
 import 'package:giftpose/screens/onboarding/models/register_location_request.dart';
 import 'package:giftpose/screens/onboarding/models/register_location_response.dart';
 import 'package:giftpose/screens/onboarding/repo/onboarding_repo.dart';
@@ -53,6 +50,68 @@ class OnboardingRepoImpl implements OnboardingRepo {
     }
   }
 
+  @override
+  Future<bool> updateFcmToken({
+    required String deviceId,
+    required String firebaseToken,
+  }) async {
+    try {
+      final payload = jsonEncode({
+        "deviceId": deviceId,
+        "firebaseToken": firebaseToken,
+      });
+      log('Update FCM token: $payload');
 
+      final response = await networkProvider.call(
+        path: ApiRoutes.updateFcmToken,
+        method: RequestMethod.put,
+        body: payload,
+      );
+      log("Update FCM token response: ${response?.data}");
+      return response?.data?["status"] == true;
+    } on DioException catch (err) {
+      if (kDebugMode) {
+        print("updateFcmToken Dio error: ${err.message}");
+      }
+      return false;
+    } catch (err) {
+      if (kDebugMode) {
+        print("updateFcmToken error: $err");
+      }
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> updateNotificationFrequency({
+    required String deviceId,
+    required String frequency,
+  }) async {
+    try {
+      final payload = jsonEncode({
+        "deviceId": deviceId,
+        "frequency": frequency,
+      });
+      log('Update notification frequency: $payload');
+
+      final response = await networkProvider.call(
+        path: ApiRoutes.updateNotificationFrequency,
+        method: RequestMethod.put,
+        body: payload,
+      );
+      log("Update notification frequency response: ${response?.data}");
+      return response?.data?["status"] == true;
+    } on DioException catch (err) {
+      if (kDebugMode) {
+        print("updateNotificationFrequency Dio error: ${err.message}");
+      }
+      return false;
+    } catch (err) {
+      if (kDebugMode) {
+        print("updateNotificationFrequency error: $err");
+      }
+      return false;
+    }
+  }
 
  }

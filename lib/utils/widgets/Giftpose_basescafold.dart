@@ -26,6 +26,7 @@ class GiftPoseBaseScaffold extends StatelessWidget {
   final bool safeBottom;
   final VoidCallback? onBackPressed;
   final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
   final bool includeHorizontalPadding;
   final bool showAppBar;
   final Widget? appBarTitleWidget;
@@ -39,6 +40,7 @@ class GiftPoseBaseScaffold extends StatelessWidget {
       {super.key,
       required this.builder,
       this.floatingActionButton,
+      this.floatingActionButtonLocation,
       this.showAppBar = true,
       this.appBar,
       this.appbarTrailingIcon,
@@ -76,6 +78,7 @@ class GiftPoseBaseScaffold extends StatelessWidget {
             builder: (context, baseModelView, child) {
               return Scaffold(
                 floatingActionButton: floatingActionButton,
+                floatingActionButtonLocation: floatingActionButtonLocation,
                 backgroundColor:  Theme.of(context).scaffoldBackgroundColor,
                 // backgroundColor: backgroundColor ??
                 //     ((baseModelView.parellexThemeMode ==

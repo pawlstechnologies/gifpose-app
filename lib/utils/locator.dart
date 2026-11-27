@@ -10,6 +10,9 @@ import 'package:giftpose/services/database/database_service.dart';
 import 'package:giftpose/services/secure_storage/secure_storage.dart';
 
 
+import 'package:giftpose/screens/requester_flow/repo/requester_repo.dart';
+import 'package:giftpose/screens/requester_flow/repo/requester_repo_impl.dart';
+
 final serviceLocator = GetIt.instance;
 
 Future<void> locatorSetUp() async {
@@ -26,6 +29,7 @@ Future<void> locatorSetUp() async {
   serviceLocator.registerLazySingleton<OnboardingRepo>(() =>OnboardingRepoImpl());
     serviceLocator.registerLazySingleton<MainViewRepo>(() =>MainViewRepoImpl());
     serviceLocator.registerLazySingleton<AuthenticationRepo>(() =>AuthenticationRepoImpl());
+    serviceLocator.registerLazySingleton<RequesterRepo>(() => RequesterRepoImpl());
 
 
 }

@@ -145,44 +145,52 @@ class CategoryGrid extends StatelessWidget {
 
         return CustomScrollView(
           controller: scrollController,
-          physics: const BouncingScrollPhysics(),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           slivers: [
-            SliverPadding(padding: EdgeInsets.only(top: 15.h)),
+            SliverPadding(padding: EdgeInsets.only(top: 12.h)),
 
             // Reunified Single Grid handling dynamic structural inline transformations
             SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: 15.w),
+              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 90.h),
               sliver: SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: crossAxisCount,
                   childAspectRatio: childAspectRatio,
                   crossAxisSpacing: spacing,
-                  mainAxisSpacing: spacing,
+                  mainAxisSpacing: spacing + 6.h,
                 ),
                 delegate: SliverChildBuilderDelegate((context, index) {
                   // Render First Premium Promo Card Position
                   if (displayPromo1 && index == premiumPromoIndex1) {
-                    return PremiumProCardGridview(
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.premiumSubscription,
-                        );
-                      },
+                    return _AnimatedFeedItem(
+                      index: index,
+                      child: PremiumProCardGridview(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.premiumSubscription,
+                          );
+                        },
+                      ),
                     );
                   }
 
                   // Render Second Premium Promo Card Position
                   if (displayPromo2 && index == premiumPromoIndex2) {
-                    return PremiumProCardGridview(
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.premiumSubscription,
-                        );
-                      },
+                    return _AnimatedFeedItem(
+                      index: index,
+                      child: PremiumProCardGridview(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.premiumSubscription,
+                          );
+                        },
+                      ),
                     );
                   }
 
@@ -202,7 +210,10 @@ class CategoryGrid extends StatelessWidget {
                   }
 
                   final data = items[adjustedDataIndex];
-                  return _buildGridItem(context, vm, data);
+                  return _AnimatedFeedItem(
+                    index: index,
+                    child: _buildGridItem(context, vm, data),
+                  );
                 }, childCount: totalGridItems),
               ),
             ),
@@ -226,16 +237,36 @@ class CategoryGrid extends StatelessWidget {
     DashboardViewmodel vm,
     FetchItemsNearMeData data,
   ) {
-    return InkWell(
+    return _ScaleTapWrapper(
       onTap: () async {
-        HapticFeedback.heavyImpact();
+        HapticFeedback.lightImpact();
         await vm.fetchItemsById(id: data.id);
         if (context.mounted &&
             vm.fetchItemsByIdMeResponse.data?.success == true) {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => DetailsPage(location: userLocation.city),
+            PageRouteBuilder(
+              transitionDuration: const Duration(milliseconds: 280),
+              reverseTransitionDuration: const Duration(milliseconds: 240),
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  DetailsPage(location: userLocation.city),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                );
+                return FadeTransition(
+                  opacity: curved,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.03),
+                      end: Offset.zero,
+                    ).animate(curved),
+                    child: child,
+                  ),
+                );
+              },
             ),
           );
         }
@@ -259,10 +290,68 @@ class CategoryGrid extends StatelessWidget {
   }
 }
 
+class _AnimatedFeedItem extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const _AnimatedFeedItem({required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final delayMs = (index % 8) * 35;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 320 + delayMs),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, childWidget) {
+        return Opacity(
+          opacity: value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, 12 * (1 - value)),
+            child: childWidget,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _ScaleTapWrapper extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+
+  const _ScaleTapWrapper({required this.child, required this.onTap});
+
+  @override
+  State<_ScaleTapWrapper> createState() => _ScaleTapWrapperState();
+}
+
+class _ScaleTapWrapperState extends State<_ScaleTapWrapper> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 130),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class CategoryGridItem extends StatelessWidget {
   final FetchItemsNearMeData response;
   final UserLocation userLocation;
-  CategoryGridItem({
+  const CategoryGridItem({
     super.key,
     required this.response,
     required this.userLocation,
@@ -270,74 +359,110 @@ class CategoryGridItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF111827);
+    final secondaryTextColor =
+        isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF141414) : Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: isDark ? const Color(0xFF222222) : const Color(0xFFEAECEF),
+          width: 1,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
+      padding: EdgeInsets.all(8.r),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: CachedNetworkImage(
-              imageUrl: response.thumbnail ?? '',
-              width: 161.w,
-              height: 146.w,
-              fit: BoxFit.cover,
-              errorWidget: (context, url, error) => Container(
-                width: 161.w,
-                height: 146.w,
-                color: Colors.grey.shade200,
-                child: const Icon(Icons.error, color: Colors.grey),
-              ),
-              placeholder: (context, url) => Container(
-                width: 161.w,
-                height: 146.w,
-                color: Colors.grey.shade100,
-                child: const Center(child: CupertinoActivityIndicator()),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12.r),
+              child: CachedNetworkImage(
+                imageUrl: response.thumbnail ?? '',
+                width: double.infinity,
+                height: double.infinity,
+                fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 220),
+                errorWidget: (context, url, error) => Container(
+                  width: double.infinity,
+                  height: double.infinity,
+                  color:
+                      isDark ? const Color(0xFF181818) : Colors.grey.shade100,
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: Colors.grey.shade500,
+                    size: 24.r,
+                  ),
+                ),
+                placeholder: (context, url) => Container(
+                  width: double.infinity,
+                  height: double.infinity,
+                  color:
+                      isDark ? const Color(0xFF181818) : Colors.grey.shade100,
+                  child: const Center(child: CupertinoActivityIndicator()),
+                ),
               ),
             ),
           ),
-          YMargin(12),
+          YMargin(8.h),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: EdgeInsets.symmetric(horizontal: 2.w),
+            child: Text(
+              response.name,
+              style: TextStyle(
+                fontFamily: 'Urbanist',
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5.sp,
+                letterSpacing: -0.15,
+                color: primaryTextColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          YMargin(3.h),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 2.w),
+            child: Row(
               children: [
-                Text(
-                  response.name ?? 'No name',
-                  style: GiftPoseTextStyle.medium(
-                    fontWeight: FontWeight.w400,
-                    fontSize: 12,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 13.r,
+                  color: secondaryTextColor,
                 ),
-                YMargin(4),
-                Row(
-                  children: [
-                    Assets.icons.location.svg(height: 12, width: 12),
-                    XMargin(4),
-                    Expanded(
-                      child: Text(
-                        userLocation.city ?? "United Kingdom",
-                        style: GiftPoseTextStyle.small(
-                          fontWeight: FontWeight.w400,
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                XMargin(3.w),
+                Expanded(
+                  child: Text(
+                    userLocation.city.isNotEmpty
+                        ? userLocation.city
+                        : "United Kingdom",
+                    style: TextStyle(
+                      fontFamily: 'Urbanist',
+                      fontWeight: FontWeight.w400,
+                      fontSize: 11.5.sp,
+                      color: secondaryTextColor,
                     ),
-                  ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                YMargin(4),
               ],
             ),
           ),
+          YMargin(2.h),
         ],
       ),
     );

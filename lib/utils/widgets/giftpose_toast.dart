@@ -28,7 +28,8 @@ class CustomToast {
       }
       return;
     }
-    final overlayEntry = OverlayEntry(
+    late final OverlayEntry overlayEntry;
+    overlayEntry = OverlayEntry(
       builder: (context) => Positioned(
         top: MediaQuery.of(context).padding.top + 16,
         left: 16,
@@ -38,10 +39,15 @@ class CustomToast {
           child: SafeArea(
             child: AnimatedToast(
               message: message,
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-              textColor: Theme.of(context).textTheme.bodyLarge?.color??GiftPoseColors.textColor,
+              backgroundColor: Theme.of(context).cardColor,
+              textColor: Theme.of(context).textTheme.bodyLarge?.color ?? GiftPoseColors.textColor,
               icon: icon,
               duration: duration,
+              onDismiss: () {
+                if (overlayEntry.mounted) {
+                  overlayEntry.remove();
+                }
+              },
             ),
           ),
         ),
@@ -51,7 +57,9 @@ class CustomToast {
     overlay.insert(overlayEntry);
 
     Future.delayed(duration, () {
-      overlayEntry.remove();
+      if (overlayEntry.mounted) {
+        overlayEntry.remove();
+      }
     });
   }
 }
@@ -62,14 +70,16 @@ class AnimatedToast extends StatefulWidget {
   final Color textColor;
   final IconData icon;
   final Duration duration;
+  final VoidCallback? onDismiss;
 
-  AnimatedToast({
+  const AnimatedToast({
     super.key,
     required this.message,
     required this.backgroundColor,
     required this.textColor,
     required this.icon,
     required this.duration,
+    this.onDismiss,
   });
 
   @override
@@ -87,11 +97,11 @@ class _AnimatedToastState extends State<AnimatedToast>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 300),
     );
 
     _offsetAnimation = Tween<Offset>(
-      begin: Offset(0, -1),
+      begin: const Offset(0, -1),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _controller,
@@ -122,15 +132,15 @@ class _AnimatedToastState extends State<AnimatedToast>
       child: SlideTransition(
         position: _offsetAnimation,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: widget.backgroundColor,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 8,
-                offset: Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -139,22 +149,44 @@ class _AnimatedToastState extends State<AnimatedToast>
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(
-                widget.icon,
-                color: widget.textColor,
-                size: 20,
+              Container(
+                width: 22,
+                height: 22,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF24B550),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 14,
+                ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   widget.message,
                   style: TextStyle(
+                    fontFamily: 'Urbanist',
                     color: widget.textColor,
                     fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
+              if (widget.onDismiss != null)
+                GestureDetector(
+                  onTap: widget.onDismiss,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8.0),
+                    child: Icon(
+                      Icons.close,
+                      size: 18,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

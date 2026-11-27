@@ -5,9 +5,8 @@ import 'package:giftpose/screens/authentication/viewmodel/authentication_viewmod
 import 'package:giftpose/screens/main_view/viewmodels/base_viewmodel.dart';
 import 'package:giftpose/screens/main_view/viewmodels/connectivit_viewmode.dart';
 import 'package:giftpose/screens/main_view/viewmodels/dashboard_viewmodel.dart';
-import 'package:giftpose/screens/main_view/views/dashboard_view.dart';
 import 'package:giftpose/screens/onboarding/viewmodels/onboarding_viewmodel.dart';
-import 'package:giftpose/screens/onboarding/views/onboarding_view.dart';
+import 'package:giftpose/screens/onboarding/views/splash_screen.dart';
 import 'package:giftpose/services/database/database_service.dart';
 import 'package:giftpose/services/secure_storage/secure_storage.dart';
 import 'package:giftpose/services/secure_storage/sp_database_manager.dart';
@@ -15,6 +14,7 @@ import 'package:giftpose/utils/locator.dart';
 import 'package:giftpose/utils/router/router.dart';
 import 'package:giftpose/utils/theme/theme.dart';
 
+import 'package:giftpose/screens/requester_flow/viewmodels/requester_viewmodel.dart';
 import 'package:provider/provider.dart';
 import 'package:giftpose/utils/localization_provider.dart';
 
@@ -40,34 +40,6 @@ class _GifteposeAppState extends State<GifteposeApp> {
       serviceLocator<SecureStorageService>();
   final SpDatabaseManager spDatabaseManager = SpDatabaseManager();
 
-  // void initializeTimer() async {
-  //   final manager = await spDatabaseManager.getTimeoutManager() ?? false;
-  //   _rootTimer?.cancel();
-  //   _rootTimer = Timer(
-  //     manager ? Duration(minutes: 20) : Duration(days: 100),
-  //     () {
-  //       // Handle timeout
-  //     },
-  //   );
-  // }
-
-  // void _handleUserInteraction([_]) {
-  //   if (_rootTimer != null && !_rootTimer!.isActive) return;
-  //   _rootTimer?.cancel();
-  //   initializeTimer();
-  // }
-
-  // void updateTimeoutManager() async {
-  //   await spDatabaseManager.saveTimeoutManager(manager: false);
-  // }
-
-  // Future<void> determineTheMode() async {
-  //   Future.delayed(Duration(milliseconds: 500), () {
-  //     final baseVM = Provider.of<BaseViewmodel>(context, listen: false);
-  //     baseVM.loadTheCurrentDisplayMode();
-  //   });
-  // }
-
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -76,7 +48,8 @@ class _GifteposeAppState extends State<GifteposeApp> {
         ChangeNotifierProvider(create: (context) => OnboardingViewModel()),
         ChangeNotifierProvider(create: (context) => DashboardViewmodel()),
         ChangeNotifierProvider(create: (context) => LanguageProvider()),
-              ChangeNotifierProvider(create: (context) => AuthenticationViewModel()),
+        ChangeNotifierProvider(create: (context) => AuthenticationViewModel()),
+        ChangeNotifierProvider(create: (context) => RequesterViewModel()),
 
         //            ChangeNotifierProvider(
         //           create: (context) => OrdersViewModel(),
@@ -131,7 +104,7 @@ class _GifteposeAppState extends State<GifteposeApp> {
                   },
                   onGenerateRoute: (settings) =>
                       Routers.generateRoute(settings, context),
-                  home: isRegistered ? DashboardView()  : SplashScreen(),
+                  home: const SplashScreen(),
                 );
               },
             );

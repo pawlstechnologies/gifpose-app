@@ -9,6 +9,16 @@ abstract class OnboardingRepo {
     required RegisterLocationRequest registerLocationRequest,
   });
 
+  Future<bool> updateFcmToken({
+    required String deviceId,
+    required String firebaseToken,
+  });
+
+  Future<bool> updateNotificationFrequency({
+    required String deviceId,
+    required String frequency,
+  });
+
  
 
 

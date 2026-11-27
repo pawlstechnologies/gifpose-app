@@ -1,91 +1,112 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:giftpose/utils/router/app_routes.dart';
 import 'package:giftpose/utils/theme/theme.dart';
 
 class PremiumProCardGridview extends StatelessWidget {
-    final VoidCallback? onTap;
+  final VoidCallback? onTap;
   const PremiumProCardGridview({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: (){            HapticFeedback.heavyImpact();
-                          Navigator.pushNamed(context, AppRoutes.premiumSubscription);},
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        if (onTap != null) {
+          onTap!();
+        } else {
+          Navigator.pushNamed(context, AppRoutes.premiumSubscription);
+        }
+      },
       child: Container(
-        width: 165,
-        padding: const EdgeInsets.all(8),
+        padding: EdgeInsets.all(12.r),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF5CC),
-          borderRadius: BorderRadius.circular(14),
+          color: isDark ? const Color(0xFF231D0E) : const Color(0xFFFFF8DB),
+          borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-            color: const Color(0xFFD98C00),
-            width: 1.5,
+            color: isDark
+                ? const Color(0xFFD98C00).withValues(alpha: 0.45)
+                : const Color(0xFFE5B84B),
+            width: 1.2,
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            /// Header
-          
-             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-               children: [
-                 Text(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
                       "Go Pro",
                       style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      color: const Color(0xFF8A4300),
+                        fontFamily: 'Urbanist',
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                        color: isDark
+                            ? const Color(0xFFF6D78C)
+                            : const Color(0xFF8A4300),
                       ),
                     ),
-                      const Icon(
-              Icons.star,
-              color: Color(0xFFF6D78C),
-              size: 32,
+                    Container(
+                      width: 26.r,
+                      height: 26.r,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFFE28600).withValues(alpha: 0.2)
+                            : const Color(0xFFFDE68A),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.star_rounded,
+                        color: const Color(0xFFE28600),
+                        size: 16.r,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 8.h),
+                _feature("Unlimited Smart Alerts", isDark),
+                SizedBox(height: 5.h),
+                _feature("Ad-Free Browsing", isDark),
+                SizedBox(height: 5.h),
+                _feature("Supporter Badge", isDark),
+                SizedBox(height: 5.h),
+                _feature("Priority Support", isDark),
+              ],
             ),
-      
-               ],
-             ),
-      
-            const SizedBox(height: 5),
-      
-            /// Features
-            _feature("Unlimited Smart Notifications"),
-            const SizedBox(height: 5),
-            _feature("Ad-Free Browsing"),
-            const SizedBox(height: 5),
-      
-            _feature("Supporter Badge"),
-            const SizedBox(height: 5),
-      
-            _feature("Premium Support"),
-      
-            const SizedBox(height: 20),
-      
-            /// Button
             SizedBox(
               width: double.infinity,
-              height: 42,
+              height: 36.h,
               child: ElevatedButton(
                 onPressed: () {
-      
-                            HapticFeedback.heavyImpact();
-                            Navigator.pushNamed(context, AppRoutes.premiumSubscription);
-                          
+                  HapticFeedback.lightImpact();
+                  if (onTap != null) {
+                    onTap!();
+                  } else {
+                    Navigator.pushNamed(context, AppRoutes.premiumSubscription);
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE28600),
                   foregroundColor: Colors.white,
                   elevation: 0,
+                  padding: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   "Get Premium",
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontFamily: 'Urbanist',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.sp,
                   ),
                 ),
               ),
@@ -96,25 +117,30 @@ class PremiumProCardGridview extends StatelessWidget {
     );
   }
 
-  Widget _feature(String text) {
+  Widget _feature(String text, bool isDark) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 7),
-          child: CircleAvatar(
-            radius: 2,
-            backgroundColor: Color(0xFFE28600),
+        Container(
+          width: 4.5.r,
+          height: 4.5.r,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE28600),
+            shape: BoxShape.circle,
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 6.w),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              fontSize: 15,
-              color: Color(0xFFB56400),
-              height: 1.3,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Urbanist',
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w500,
+              color: isDark ? const Color(0xFFE5C882) : const Color(0xFF9A5200),
+              height: 1.25,
             ),
           ),
         ),

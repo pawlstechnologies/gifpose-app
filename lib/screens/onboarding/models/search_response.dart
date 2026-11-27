@@ -75,6 +75,7 @@ class SearchData {
     int visitCount;
     double distanceInMeters;
     double distanceInMiles;
+    bool? isAiSuggested;
 
     SearchData({
         required this.id,
@@ -87,19 +88,21 @@ class SearchData {
         required this.visitCount,
         required this.distanceInMeters,
         required this.distanceInMiles,
+        this.isAiSuggested,
     });
 
     factory SearchData.fromJson(Map<String, dynamic> json) => SearchData(
-        id: json["_id"],
-        name: json["name"],
-        description: json["description"],
-        category: json["category"],
-        subCategory: json["subCategory"],
-        partner: json["partner"],
-        thumbnail: json["thumbnail"],
-        visitCount: json["visitCount"],
-        distanceInMeters: json["distanceInMeters"]?.toDouble(),
-        distanceInMiles: json["distanceInMiles"]?.toDouble(),
+        id: json["_id"] ?? json["id"] ?? "",
+        name: json["name"] ?? "",
+        description: json["description"] ?? "",
+        category: json["category"] ?? "",
+        subCategory: json["subCategory"] ?? "",
+        partner: json["partner"] ?? "Unknown",
+        thumbnail: json["thumbnail"] ?? "",
+        visitCount: json["visitCount"] ?? 0,
+        distanceInMeters: (json["distanceInMeters"] as num?)?.toDouble() ?? 0.0,
+        distanceInMiles: (json["distanceInMiles"] as num?)?.toDouble() ?? 0.0,
+        isAiSuggested: json["isAiSuggested"] == true,
     );
 
     Map<String, dynamic> toJson() => {
@@ -113,7 +116,7 @@ class SearchData {
         "visitCount": visitCount,
         "distanceInMeters": distanceInMeters,
         "distanceInMiles": distanceInMiles,
-        
+        "isAiSuggested": isAiSuggested,
     };
 }
 
